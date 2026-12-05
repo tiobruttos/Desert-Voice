@@ -30,7 +30,7 @@
   const bodyOrder=['helmet','chest','pants','gloves','boots','necklace','ring','earrings','cape','sword','shield'];
   const bits=Object.fromEntries(bodyOrder.map((id,i)=>[id,1<<i]));
   const has=(mask,id)=>Boolean(mask&bits[id]);
-  const size=192,H=208,pad=28,cacheLimit=112;
+  const size=192,H=208,pad=28,cacheLimit=96;
   const loaded=image=>image.complete&&image.naturalWidth>0;
   const names={helmet:'guardian-helm-layers-v42.webp',cape:'first-cape.webp',sword:'guardian-sword-v21.webp',shield:'guardian-shield-layer-v42.webp'};
   const art=Object.fromEntries(Object.entries(names).map(([id,src])=>{const image=new Image();image.src='gear/'+src;return [id,image]}));
@@ -76,6 +76,20 @@
     }
     return n?[nx/n,ny/n,limit(low-2,129,169)]:[headX,headY+77,158];
   }
+  function handCenter(d,x,y){
+    // Resolve the grip to the coloured fist in each authored frame. The
+    // geometric estimate alone frequently lands on the cuff in rear views.
+    let sx=0,sy=0,weight=0;
+    for(let yy=Math.max(88,Math.round(y-19));yy<Math.min(177,y+19);yy++)
+    for(let xx=Math.max(1,Math.round(x-21));xx<Math.min(size-1,x+21);xx++){
+      const i=(yy*size+xx)*4,r=d[i],g=d[i+1],b=d[i+2];
+      if(d[i+3]<145||r<112||r<g*1.12||r-b<32||g<b*1.13)continue;
+      const dist=Math.hypot((xx-x)/1.15,yy-y);
+      const w=Math.max(0,1-dist/20)**2;
+      sx+=xx*w;sy+=yy*w;weight+=w;
+    }
+    return weight>3?[sx/weight,sy/weight]:[x,y];
+  }
   function handItem(c,id,row,x,y,run,front){
     if(!loaded(art[id]))return;
     c.save();c.translate(x,y);
@@ -95,9 +109,9 @@
   }
   function paintPlate(g,row,tx,ty,waist){
     const profile=row===2||row===6, back=row>=3&&row<=5;
-    const off=[0,-10,-14,-6,0,6,13,9][row];
+    const off=[0,-6,-9,-5,0,5,9,6][row];
     const y0=ty-16,y1=Math.max(y0+23,Math.min(ty+15,waist-10));
-    const w=profile?13:row===0||row===4?27:22;
+    const w=profile?12:row===0||row===4?24:19;
     const x=tx+off;
     g.save();
     const plate=g.createLinearGradient(x-w,y0,x+w,y1);
@@ -134,7 +148,7 @@
       data[i]=shade*1.02;data[i+1]=shade*.91;data[i+2]=shade*.85;
     }
   }
-  function drawArmorVariant(g,armor,cloth,armorRow,clothRow,frame,mask,x,y,w,h){
+  function drawArmorVariant(g,armor,cloth,armorRow,clothRow,frame,mask,x,y,w,h,running){
     let cells=unhelmed.get(armor);
     if(!cells){cells=new Map();unhelmed.set(armor,cells);}
     const k=mask*128+armorRow*16+frame,keepHelmet=has(mask,'helmet');
@@ -200,7 +214,9 @@
       cells.set(k,dst);
       if(cells.size>96)cells.delete(cells.keys().next().value);
     }
-    g.drawImage(cells.get(k),x,y,w,h);
+    const pose=cells.get(k);
+    if(running)drawPaddedRun(g,pose,clothRow,frame,x,y,w,h);
+    else g.drawImage(pose,x,y,w,h);
   }
 
   function renderCell(image,row,frame,run,mask,sourceRow){
@@ -217,7 +233,8 @@
     const [tx,ty,waist]=anatomy(d,hx,hy);
     const [p,dxR,dyR,dxL,dyL]=run?armPhase[row][frame]:[-1,0,0,0,0];
     const grip=grips[row][p+1];
-    const [rightX,rightY,leftX,leftY]=[grip[0]+dxR,grip[1]+dyR,grip[2]+dxL,grip[3]+dyL];
+    const [rightX,rightY]=handCenter(d,grip[0]+dxR,grip[1]+dyR);
+    const [leftX,leftY]=handCenter(d,grip[2]+dxL,grip[3]+dyL);
     const facingBack=row>=3&&row<=5;
     const upperChest=ty-18;
     const wearingCap=has(mask,'helmet')&&loaded(art.helmet);
@@ -249,16 +266,23 @@
       if(has(mask,'chest')&&y>hy+39&&y<ty-5&&!navy&&r>128&&r<242&&v>102&&v<224&&blue>58&&r-blue>15&&r-blue<89&&(Math.abs(x-tx)>21||row===2||row===6)){
         shade(d,i,'steel');
       }
-      if(has(mask,'pants')&&y>waist-2&&y<waist+23&&!navy&&!trim&&r<157&&warm)shade(d,i,'mail');
-      if(has(mask,'boots')&&y>waist+12&&warm&&r<187){
-        const k=limit((y-waist-14)/33,0,1);
-        if(k>.38&&r>46&&v>23&&y>waist+24)shade(d,i,'steel');
+      if(has(mask,'pants')&&y>waist-1&&y<waist+28&&Math.abs(x-tx)<40&&!navy&&!trim&&r<157&&warm)shade(d,i,'mail');
+      if(has(mask,'boots')&&y>waist+23&&warm&&r<187&&r>46&&v>23){
+        const base=((v*1.15+r*.85)/2);
+        if(y>waist+36&&Math.abs(x-tx)>9&&base>57)shade(d,i,'steel');
+        else shade(d,i,'leather');
       }
-      if(has(mask,'gloves')&&y>ty-22&&warm){
-        const r0=((x-rightX)/17)**2+((y-rightY+5)/17)**2;
-        const l0=((x-leftX)/17)**2+((y-leftY+5)/17)**2;
-        if(Math.min(r0,l0)<1){
-          shade(d,i,y<Math.min(rightY,leftY)+3?'gauntlet':'leather');
+      if(has(mask,'gloves')&&y>ty-27&&(!navy||warm)){
+        const distance=(xx,yy)=>((x-xx)/18)**2+((y-yy+5)/18)**2;
+        const r0=distance(rightX,rightY),l0=distance(leftX,leftY),isRight=r0<l0;
+        const handY=isRight?rightY:leftY,handX=isRight?rightX:leftX;
+        const delta=y-handY;
+        // Leather wraps the whole hand; only the fitted cuff and the
+        // knuckles catch metal highlights. Both follow their own arm.
+        if(Math.min(r0,l0)<1&&warm&&r>65){
+          if(delta>-12&&delta<-9){shade(d,i,'gauntlet');d[i]*=1.12;d[i+1]*=1.04;d[i+2]*=.88;}
+          else if(delta<-10||delta>-5&&delta<1&&Math.abs(x-handX)<10)shade(d,i,'gauntlet');
+          else shade(d,i,'leather');
         }
       }
     }
@@ -269,8 +293,11 @@
     }
     if(has(mask,'sword')&&[2,3,4].includes(row))handItem(g,'sword',row,rightX,rightY,run,false);
     if(has(mask,'shield')&&[5,6,7,4].includes(row))handItem(g,'shield',row,leftX,leftY,run,false);
+    if(has(mask,'chest')){
+      b.save();b.globalCompositeOperation='source-atop';
+      paintPlate(b,row,tx,ty,waist);b.restore();
+    }
     g.drawImage(body,0,0);
-    if(has(mask,'chest'))paintPlate(g,row,tx,ty,waist);
     if(has(mask,'cape')&&loaded(art.cape)&&facingBack){
       g.save();g.translate(tx,ty-24);g.rotate(row===3?.11:row===5?-.11:0);
       // Back view is the same blue and gold texture turned from the
@@ -298,8 +325,65 @@
     if(ready){variants.set(key,c);if(variants.size>cacheLimit)variants.delete(variants.keys().next().value);}
     return c;
   }
-  window.dvWorldLoadout={drawArmorVariant,draw(g,image,row,frame,running,mask,sourceRow,dx,dy,width,height){
-    const c=renderCell(image,row,frame,running,mask,sourceRow);
+  // Small row-specific counter-lean for the side and diagonal run. Below
+  // the belt every pixel stays in its authored spot, so contacts alternate
+  // without sliding. Warp the assembled pose, not individual gear layers.
+  const gaitLean=[0,12,17,11,0,-11,-17,-12];
+  const runCache=new WeakMap();
+  function uprightRun(source,row,frame){
+    const lean=gaitLean[row];
+    if(!lean&&row!==4)return source;
+    let cells=runCache.get(source);
+    if(!cells){cells=new Map();runCache.set(source,cells);}
+    const key=row*8+frame;
+    if(cells.has(key))return cells.get(key);
+    const dst=document.createElement('canvas');
+    dst.width=source.width;dst.height=source.height;
+    const c=dst.getContext('2d');
+    const padded=source.width!==size;
+    const baseline=(padded?pad:0),center=source.width*.5;
+    const phase=frame*Math.PI/4,swing=Math.sin(phase);
+    const width=source.width,height=source.height;
+    for(let y=0;y<height;y++){
+      const bodyY=y-baseline;
+      const u=limit((167-bodyY)/127,0,1);
+      const amount=u*u*(3-2*u);
+      const x=lean*amount*(.92+.08*Math.cos(phase*2));
+      const tuck=(Math.abs(lean)?(.06+.045*Math.abs(swing)):row===4?.042*Math.abs(swing):0)*amount*limit((bodyY-45)/32,0,1);
+      c.drawImage(source,0,y,width,1,center*tuck+x,y,width*(1-tuck),1);
+    }
+    cells.set(key,dst);
+    return dst;
+  }
+  const paddedRun=new WeakMap(),rawRun=new WeakMap();
+  function drawPaddedRun(g,pose,row,frame,x,y,w,h){
+    if(!gaitLean[row]&&row!==4){g.drawImage(pose,x,y,w,h);return;}
+    if(!paddedRun.has(pose)){
+      const cell=make();cell.width+=2*pad;cell.height+=2*pad;
+      cell.getContext('2d').drawImage(pose,pad,pad);
+      paddedRun.set(pose,uprightRun(cell,row,frame));
+    }
+    const sx=w/size,sy=h/H;
+    g.drawImage(paddedRun.get(pose),x-pad*sx,y-pad*sy,(size+2*pad)*sx,(H+2*pad)*sy);
+  }
+  function drawArmorRun(g,image,armorRow,clothRow,frame,x,y,w,h){
+    let frames=rawRun.get(image);
+    if(!frames){frames=new Map();rawRun.set(image,frames);}
+    const key=armorRow*8+frame;
+    if(!gaitLean[clothRow]&&clothRow!==4){
+      g.drawImage(image,frame*size,armorRow*H,size,H,x,y,w,h);
+      return;
+    }
+    if(!frames.has(key)){
+      const cell=make();
+      cell.getContext('2d').drawImage(image,frame*size,armorRow*H,size,H,0,0,size,H);
+      frames.set(key,cell);
+    }
+    drawPaddedRun(g,frames.get(key),clothRow,frame,x,y,w,h);
+  }
+  window.dvWorldLoadout={drawArmorVariant,drawArmorRun,draw(g,image,row,frame,running,mask,sourceRow,dx,dy,width,height){
+    const pose=renderCell(image,row,frame,running,mask,sourceRow);
+    const c=running?uprightRun(pose,row,frame):pose;
     const sx=width/size,sy=height/H;
     g.drawImage(c,dx-pad*sx,dy-pad*sy,(size+2*pad)*sx,(H+2*pad)*sy);
   }};

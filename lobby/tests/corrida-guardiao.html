@@ -1,0 +1,43 @@
+<!doctype html><meta charset=utf-8><title>QA do Guardião</title>
+<base href="../dist/">
+<style>body{font:14px system-ui;background:#362d23;color:white;margin:8px} section{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:1250px} figure{margin:0;border:1px solid #665844;text-align:center}canvas{width:100%;height:auto;display:block}</style>
+<h1>Guardião: armadura completa, pano e peitoral</h1><p id="results">Carregando os sprites</p><section></section>
+<script src="world-loadout-v43.js?v=44"></script><script src="gear-art.js?v=44"></script>
+<script>
+const dirs=[['Leste',1,0],['Sudeste',1,1],['Sul',0,1],['Sudoeste',-1,1],['Oeste',-1,0],['Noroeste',-1,-1],['Norte',0,-1],['Nordeste',1,-1]];
+const kits=[['Armadura',()=>true],['Pano',()=>false],['Peitoral',x=>x==='chest']];
+const total=dirs.length*kits.length, results=document.querySelector('#results');
+const sec=document.querySelector('section'), nodes=[];
+for(const [kit,equipped] of kits) for(const [heading,x,y] of dirs){
+ const f=document.createElement('figure'),p=document.createElement('figcaption'),c=document.createElement('canvas');p.textContent=kit+' · '+heading;c.width=192;c.height=116;f.append(c,p);sec.append(f);
+ nodes.push({equipped,direction:{x,y},c,g:c.getContext('2d',{willReadFrequently:true})});
+}
+function paint(n,frame){
+ n.g.clearRect(0,0,192,116);
+ return dvGearArt.drawWorld(n.g,96,108,98,{direction:n.direction,equipped:n.equipped,walking:true,time:1000, stridePhase:2*Math.PI*(frame+.25)/8});
+}
+let attempts=0;
+function start(){
+ let ready=0, stable=0, count=0;
+ for(const n of nodes){
+  const samples=new Set();let good=true;
+  for(let frame=0;frame<8;frame++){
+   good=paint(n,frame)&&good;
+   const a=n.g.getImageData(0,80,192,36).data;
+   let hash=2166136261,pixels=0,bottom=0;
+   for(let i=3;i<a.length;i+=4)if(a[i]>100){hash=Math.imul(hash^(i+a[i]),16777619);pixels++;bottom=Math.max(bottom,Math.floor(i/(192*4)));}
+   if(pixels>100){count++;samples.add(hash);if(bottom>=23&&bottom<=30)stable++;}
+  }
+  if(good&&samples.size===8)ready++;
+ }
+ results.textContent=ready+' / '+total+' ciclos com oito quadros distintos; '+count+' quadros renderizados; '+stable+' apoiados dentro da faixa testada.';
+ if(count!==total*8||ready!==total||stable!==total*8){
+  if(++attempts<25)setTimeout(start,200);
+  else results.textContent+=' A verificação da corrida falhou.';
+  return;
+ }
+ results.textContent+=' OK.';
+ const tick=(t)=>{for(const n of nodes)paint(n,Math.floor(t/110)%8);requestAnimationFrame(tick);};requestAnimationFrame(tick);
+} window.addEventListener('load',start);
+</script>
+
