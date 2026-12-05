@@ -914,9 +914,11 @@
     const clothForHead=running?movementAtlas.cloth.run:clothAtlas.idle;
     if(variant&&window.dvWorldLoadout&&
       (contains(mask,'helmet')||(running?movementReady(clothForHead):atlasReady(clothForHead)))){
-      window.dvWorldLoadout.drawArmorVariant(g,image,clothForHead,row,(index+7)%8,frame,mask,drawX,drawY,192*size,208*sizeY);
+      window.dvWorldLoadout.drawArmorVariant(g,image,clothForHead,row,(index+7)%8,frame,mask,drawX,drawY,192*size,208*sizeY,running);
     }else if(!armor&&window.dvWorldLoadout){
       window.dvWorldLoadout.draw(g,image,row,frame,running,mask,row,drawX,drawY,192*size,208*sizeY);
+    }else if(armor&&running&&window.dvWorldLoadout){
+      window.dvWorldLoadout.drawArmorRun(g,image,row,(index+7)%8,frame,drawX,drawY,192*size,208*sizeY);
     }else g.drawImage(image,frame*192,row*208,192,208,drawX,drawY,192*size,208*sizeY);
   }
   function paintClothFallback(g,x,y,w,h,index,mode,phase,mask=0){
@@ -942,7 +944,9 @@
     helmet:'M516 265L524 219Q519 202 527 189Q531 109 573 70Q617 25 668 24Q725 24 781 86Q814 119 824 165L817 182L809 187Q805 218 827 239L818 253L804 252L797 213L789 184L771 189L771 223L755 250L734 235L725 216L718 160Q663 154 631 177L611 201L605 226L586 218L565 217L546 229L542 260L535 272Z',
     chest:'M365 454Q377 404 428 387Q475 371 515 389L555 400L584 411L614 433L643 441L683 454L758 463L813 440L831 423L862 391Q892 361 924 357Q966 376 989 429L996 455L976 483L921 499L897 488L871 516L864 555L880 602L866 629L842 642L818 654L807 649L795 641L721 646Q672 652 551 628L525 614L516 576L482 541L440 513L410 503L370 491Z M519 688L571 700L634 697L684 721L676 766L657 810L641 819L591 794L548 781L487 759L492 736Z M701 710L712 709L733 717L796 701L818 708L838 706L837 747L837 804L776 842L691 806Z M841 743L857 741L880 732L895 757L885 781L850 804L841 775Z',
     pants:'M485 772Q550 772 640 808L664 795L687 774L712 801L748 821L774 837L838 801L853 787L885 796Q906 859 883 902Q845 939 770 925L733 917L714 905L695 878L682 849L649 897Q629 928 599 939L520 935Q475 926 464 902Q451 866 485 772Z',
-    gloves:'M326 597Q334 562 365 559Q392 561 427 584L452 599Q460 625 449 648L438 678L451 705L444 745L434 768L408 799L366 803L327 790L303 764L298 745L310 709L311 692L322 674L321 647Z M843 648L863 632L885 648L889 678L905 696L915 734L913 750L896 760L859 752L834 730L811 687L822 663Z',
+    gloves:'M326 597Q334 562 365 559Q392 561 427 584L452 599Q460 625 449 648L438 678L451 705L444 745L434 768L408 790L366 788L327 784L303 764L298 745L310 709L311 692L322 674L321 647Z',
+    leftGlove:'M883 563Q925 537 992 555Q997 583 984 623L974 651Q965 693 929 725Q907 755 880 755Q848 749 832 730Q807 705 817 678Q827 643 865 629Z',
+    capeHair:'M420 374Q461 335 497 328Q531 321 550 331L565 350Q594 387 621 399L611 408Q575 398 554 379Q529 360 498 365L447 384Z',
     boots:'M474 890Q498 903 528 909Q583 930 623 911L641 920L631 970L621 991L604 999L592 1043L594 1095L570 1131Q538 1162 464 1160L429 1149L418 1133L421 1096L434 1067L451 1037L452 1003L456 975L449 950Z M718 910L742 906Q778 927 821 918L870 901L890 917L900 955L887 986L868 1000L873 1032L916 1059L941 1101L950 1114L943 1131Q907 1146 849 1130L804 1118L771 1105L729 1088L723 1057L734 1024L728 997L714 979L712 951Z',
     capeFront:'M360 435Q357 370 414 340L505 298L542 301L564 324L580 349L602 377L625 397L637 422L618 446L600 450L581 422Q525 413 459 398Q418 400 389 449Z M834 293Q882 296 929 340Q937 349 942 368L924 376L889 406L873 432L840 431L830 408L842 382L847 350Z',
     belt:'M537 622Q637 650 710 653L719 645L779 641L800 652L808 671L841 660L852 685L808 695L801 712L776 722L718 715L708 703Q628 705 540 675Z',
@@ -952,12 +956,25 @@
   };
   const muralPaths=Object.fromEntries(Object.entries(portraitShape).map(([id,d])=>[id,path(d)]));
   const ink=(g,id)=>g.fill(muralPaths[id]||part(id));
+  // The original shield hides most of the left bracer. Fit a companion
+  // bracer to the exposed cloth arm before painting the original shield.
+  function portraitLeftGlove(g){
+    g.save();g.scale(F,F);g.clip(muralPaths.leftGlove);
+    fill(g,muralPaths.leftGlove,grad(g,834,631,976,686,[[0,'#301910'],[.39,'#835439'],[.63,'#5d3827'],[1,'#291a15']]));
+    const steel=grad(g,858,596,988,635,[[0,'#32313a'],[.26,'#9b918a'],[.43,'#dfd9ca'],[.62,'#aaa19a'],[1,'#443e3d']]);
+    const cuff=path('M876 562Q922 540 994 555L985 603Q930 589 867 619Z');
+    const wrist=path('M866 631Q916 610 982 616L965 660Q906 657 855 682Z');
+    fill(g,cuff,steel);fill(g,wrist,steel);
+    line(g,'M877 566Q927 544 989 557M870 614Q931 590 982 602M867 635Q924 615 979 619M857 677Q909 654 964 657','#ba9064',6);
+    line(g,'M835 683Q856 665 881 674M842 702Q866 682 898 687M855 722Q883 702 910 705M876 739Q901 723 926 723','#a27151',6);
+    g.restore();
+  }
   let portraitCape;
   function capeForPortrait(){
     if(portraitCape)return portraitCape;
     const canvas=actualCanvas(),g=canvas.getContext('2d',{willReadFrequently:true});
     g.drawImage(original,0,0,SW,SH);
-    const img=g.getImageData(0,0,SW,SH),arr=img.data,cp=part('cape');
+    const img=g.getImageData(0,0,SW,SH),arr=img.data,cp=part('cape'),shield=part('shield'),sword=part('sword');
     for(let i=0;i<arr.length;i+=4){
       if(!arr[i+3])continue;
       const x=(i/4%SW)/F,y=Math.floor(i/(4*SW))/F,r=arr[i],v=arr[i+1],b=arr[i+2];
@@ -965,7 +982,7 @@
       // gold hem from the original illustrated silhouette, not the plates.
       const blue=b>r*1.16&&b>v*1.10&&b-r>16;
       const hem=y>794&&y<974&&r>v*1.14&&v>b*1.2&&g.isPointInPath(cp,x,y,'evenodd');
-      if(!(blue&&x<1015&&y>295&&y<978||hem))arr[i+3]=0;
+      if(!(blue&&x<1015&&y>295&&y<978||hem)||g.isPointInPath(shield,x,y)||g.isPointInPath(sword,x,y))arr[i+3]=0;
     }
     g.putImageData(img,0,0);
     portraitCape=canvas;
@@ -973,7 +990,7 @@
   }
   function inventoryPortrait(mask){
     const ready=portraitBody.complete&&portraitBody.naturalWidth===W&&portraitBody.naturalHeight===H;
-    if(!ready)return renderBase(mask);
+    if(!ready||mask===full)return renderBase(mask);
     if(portraitCache.has(mask))return portraitCache.get(mask);
     // Front is one union mask, so overlapping slots cannot double-darken
     // antialiasing. Every state uses the same hairline, face and ground.
@@ -985,7 +1002,13 @@
       b.scale(F,F);b.globalCompositeOperation='destination-out';
       b.fill(path('M301 0H943V269L862 312L836 302L819 239L792 222L785 183L711 163L634 181L610 210L608 247L589 255L557 313L487 352L301 347Z'));
     }
+    if(contains(mask,'cape')){
+      // The collar sits over the trailing tips, not through the hair/face.
+      b.save();b.resetTransform();b.scale(F,F);
+      b.globalCompositeOperation='destination-out';b.fill(muralPaths.capeHair);b.restore();
+    }
     g.drawImage(base,0,0);
+    if(contains(mask,'gloves'))portraitLeftGlove(g);
     const overlay=actualCanvas(),f=overlay.getContext('2d');
     f.scale(F,F);ink(f,'beard');
     for(const id of ids){
@@ -1009,6 +1032,10 @@
     for(const id of ['sword','shield','earrings','ring','necklace']){
       if(!contains(mask,id))ink(f,id);
     }
+    if(!contains(mask,'sword'))f.fill(path('M270 750Q300 742 322 762L344 771L365 782L397 789Q423 793 453 811L454 844L406 849L376 823L328 799L273 782Z'));
+    if(!contains(mask,'necklace'))f.fill(path('M734 502L750 500L767 505L765 530L776 531L777 550L758 556L753 579L736 588L729 567L731 554L716 554L715 532L733 530Z'));
+    // The shield must still occlude the new bracer when it is equipped.
+    if(contains(mask,'shield')){f.globalCompositeOperation='source-over';ink(f,'shield');}
     f.resetTransform();f.globalCompositeOperation='source-in';f.drawImage(original,0,0,SW,SH);
     g.drawImage(overlay,0,0);
     portraitCache.set(mask,result);
