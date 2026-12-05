@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desert Voice — Lobby</title>
+<link rel="stylesheet" href="lobby.css?v=28">
+<link rel="stylesheet" href="inventory.css?v=43">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="economy.css?v=28">
+<link rel="stylesheet" href="hud-v28.css?v=28">
+<link rel="stylesheet" href="action-bar-v36.css?v=36">
+<canvas aria-label="Praça de Desert Voice, com Missões à esquerda, Banco à direita, Loja e arena no pátio de baixo"></canvas>
+<div id="currency-hud" role="group" aria-label="Moedas do jogo">
+  <div class="currency-pill gold">
+    <img class="hud-static-icon" src="icon-gold.svg" alt="" aria-hidden="true">
+    <span><strong id="currency-gold">1.000.000</strong><small class="sr-only">Ouro</small></span>
+  </div>
+  <div class="currency-pill crystal">
+    <img class="hud-static-icon" src="icon-crystal.svg" alt="" aria-hidden="true">
+    <span><strong id="currency-crystals">1.000</strong><small class="sr-only">Cristais</small></span>
+  </div>
+</div>
+<figure id="map-hud" aria-label="Minimapa da praça">
+  <canvas id="lobby-minimap" width="320" height="320" role="img" aria-label="Minimapa com posição do Guardião, Missões, Banco, Loja, Arena, Portão e monumento da praça"></canvas>
+</figure>
+<div id="hint" class="sr-only" role="status">Treine no pátio de baixo da praça.</div>
+
+<div id="combat-controls">
+  <button id="combat-options-toggle" type="button" aria-label="Opções de combate automático" aria-controls="combat-options" aria-expanded="false" aria-keyshortcuts="Alt" title="Combate automático · Alt">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#452915" stroke-width="1.2" stroke-linejoin="round"><path fill="#bbc4c7" d="M25 2l5-.3-.7 5L14 22l-4-4z"/><path fill="#f4e4ba" d="m29 2-1.9 4L12 21l-1.5-1.5z"/><path fill="#db9a4f" d="m8 16 8 8-1.7 1.5-8-8z"/><path fill="#ae733b" d="m8 20 3 3-5.9 6.3c-1.4 1.6-4.2-.8-2.5-2.4z"/><path fill="#b5c0ca" d="M2 2l5.4.2L23 17.5 19 22 3.2 7.4z"/><path fill="#faf0d0" d="m4 3 3 .6 15.2 16-1.3 1.3z"/><path fill="#d79b57" d="m24 16.7 1.8 1.7-8.3 8.1-1.7-1.8z"/><path fill="#9b6033" d="m21.5 23 2.7-2.6 5.7 6.3c1.4 1.8-.7 4-2.1 2.5z"/></g></svg>
+    <kbd aria-hidden="true">Alt</kbd>
+  </button>
+  <div id="combat-options" role="group" aria-label="Modo de combate automático" hidden>
+    <button class="combat-mode" data-combat-mode="basic" type="button" aria-pressed="false" aria-label="Somente ataque básico">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 19 3-3 2 2-3 3z" fill="#b77835"/><path d="m7 13 4 4L22 5l.5-3.5-3.5.5z" fill="#e7dfc5" stroke="#7f5a31"/><path d="m5 13 7 7 1.5-1.4-7-7z" fill="#e7a953"/></svg>Básico
+    </button>
+    <button class="combat-mode" data-combat-mode="skills" type="button" aria-pressed="false" aria-label="Ataque básico e habilidades">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 1 1.8 6.6 5.2-3.3-1.2 5.8 5.8 2.3-6 2.2.7 6.3-4.6-3.7L10 23l-1.9-5.7-5.5 2.8 1.7-5.4-4-2.5 5.2-2-.5-5.4 4.4 2.7z" fill="#f7bc53" stroke="#704621"/><circle cx="11" cy="12.2" r="2.5" fill="#fff3bc"/></svg>Com skills
+    </button>
+    <button class="combat-mode" data-combat-mode="off" type="button" aria-pressed="true" aria-label="Pausar combate automático">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0b787" stroke="#704621" d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>Pausado
+    </button>
+  </div>
+</div>
+<nav id="actions" aria-label="Barra de ações">
+<div id="action-xp" aria-label="Progresso do personagem">
+  <strong id="action-level">Nível 1</strong>
+  <div class="action-xp-rail"><progress id="action-xp-progress" max="100" value="0" aria-label="Experiência"></progress><span id="action-xp-count" aria-hidden="true">XP: 0 / 100</span></div>
+</div>
+  <div class="action-vessel action-vessel-hp" title="Vida (HP)">
+    <progress class="sr-only" id="health" aria-label="Vida (HP)" max="120" value="120"></progress>
+    <svg viewBox="0 0 98 149" aria-hidden="true" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="health-metal" x1="0" x2=".88" y1="0" y2="1" gradientUnits="objectBoundingBox">
+          <stop stop-color="#fff0bb"/><stop offset=".19" stop-color="#82725f"/><stop offset=".42" stop-color="#382b23"/>
+          <stop offset=".64" stop-color="#d4ba89"/><stop offset=".78" stop-color="#635042"/><stop offset="1" stop-color="#3b2a20"/>
+        </linearGradient>
+        <radialGradient id="health-color" cx=".53" cy=".60" r=".64" gradientTransform="translate(0 -.19) scale(1 1.35)">
+          <stop stop-color="#ffb189"/><stop offset=".40" stop-color="#f03b24"/><stop offset=".72" stop-color="#9a171b"/><stop offset="1" stop-color="#130d10"/>
+        </radialGradient>
+        <linearGradient id="health-glass">
+          <stop stop-color="#fff" stop-opacity=".04"/><stop offset=".17" stop-color="#ffb5a3" stop-opacity=".24"/>
+          <stop offset=".34" stop-color="#ffb5a3" stop-opacity=".06"/><stop offset=".72" stop-color="#0a0710" stop-opacity=".08"/>
+          <stop offset="1" stop-color="#100a0e" stop-opacity=".48"/>
+        </linearGradient>
+        <clipPath id="health-chamber"><path d="M26 19H67Q51 46 54 77Q57 110 70 130H32Q15 104 17 71Q19 41 26 19Z"/></clipPath>
+        <clipPath id="health-volume"><rect id="health-liquid" x="0" y="19" width="98" height="111"/></clipPath>
+      </defs>
+      <g>
+        <path d="M18 5H89Q65 41 67 76Q69 114 95 145H23Q0 112 3 70Q5 34 18 5Z" fill="url(#health-metal)" stroke="#372519" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M18 5H89Q65 41 67 76Q69 114 95 145H23Q0 112 3 70Q5 34 18 5Z" fill="none" stroke="#f1d5a0" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M23 14H75Q56 45 58 76Q61 112 78 135H29Q10 106 12 71Q13 39 23 14Z" fill="#08070a" stroke="#251c16" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M23 14H75Q56 45 58 76Q61 112 78 135H29Q10 106 12 71Q13 39 23 14Z" fill="none" stroke="#b29b76" stroke-width="1.7" stroke-linejoin="round"/>
+        <g clip-path="url(#health-chamber)">
+          <rect width="98" height="149" fill="#1a1117"/>
+          <path d="M26 19H67Q51 46 54 77Q57 110 70 130H32Q15 104 17 71Q19 41 26 19Z" fill="url(#health-color)" clip-path="url(#health-volume)"/>
+          <line id="health-surface" x1="8" x2="91" y1="19" y2="19" stroke="#ffb5a3" stroke-width="3" stroke-linecap="round" opacity="0"/>
+          <path d="M26 19H67Q51 46 54 77Q57 110 70 130H32Q15 104 17 71Q19 41 26 19Z" fill="url(#health-glass)"/>
+          <path d="M27 30Q17 72 25 103M33 116l5 9" fill="none" stroke="#ffb5a3" stroke-opacity=".27" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+        <path d="M22 9h56M27 141h60M15 43l4-14M12 99l3 12" fill="none" stroke="#fbeaaf" stroke-opacity=".58" stroke-width="1.25" stroke-linecap="round"/>
+        <circle cx="26" cy="10" r="2" fill="#f9d994"/><circle cx="31" cy="140" r="2" fill="#f9d994"/>
+      </g>
+    </svg>
+    <span class="action-vessel-reading" aria-hidden="true"><b>HP</b><strong id="health-count">120 / 120</strong></span>
+  </div>
+  <div class="action-vessel action-vessel-mp" title="Mana (MP)">
+    <progress class="sr-only" id="mana" aria-label="Mana (MP)" max="100" value="100"></progress>
+    <svg viewBox="0 0 98 149" aria-hidden="true" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mana-metal" x1="0" x2=".88" y1="0" y2="1" gradientUnits="objectBoundingBox">
+          <stop stop-color="#fff0bb"/><stop offset=".19" stop-color="#82725f"/><stop offset=".42" stop-color="#382b23"/>
+          <stop offset=".64" stop-color="#d4ba89"/><stop offset=".78" stop-color="#635042"/><stop offset="1" stop-color="#3b2a20"/>
+        </linearGradient>
+        <radialGradient id="mana-color" cx=".53" cy=".60" r=".64" gradientTransform="translate(0 -.19) scale(1 1.35)">
+          <stop stop-color="#96d6ff"/><stop offset=".40" stop-color="#287bdc"/><stop offset=".72" stop-color="#0c3d7e"/><stop offset="1" stop-color="#130d10"/>
+        </radialGradient>
+        <linearGradient id="mana-glass">
+          <stop stop-color="#fff" stop-opacity=".04"/><stop offset=".17" stop-color="#a6dfff" stop-opacity=".24"/>
+          <stop offset=".34" stop-color="#a6dfff" stop-opacity=".06"/><stop offset=".72" stop-color="#0a0710" stop-opacity=".08"/>
+          <stop offset="1" stop-color="#100a0e" stop-opacity=".48"/>
+        </linearGradient>
+        <clipPath id="mana-chamber"><path d="M26 19H67Q51 46 54 77Q57 110 70 130H32Q15 104 17 71Q19 41 26 19Z"/></clipPath>
+        <clipPath id="mana-volume"><rect id="mana-liquid" x="0" y="19" width="98" height="111"/></clipPath>
+      </defs>
+      <g transform="translate(97 0) scale(-1 1)">
+        <path d="M18 5H89Q65 41 67 76Q69 114 95 145H23Q0 112 3 70Q5 34 18 5Z" fill="url(#mana-metal)" stroke="#372519" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M18 5H89Q65 41 67 76Q69 114 95 145H23Q0 112 3 70Q5 34 18 5Z" fill="none" stroke="#f1d5a0" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M23 14H75Q56 45 58 76Q61 112 78 135H29Q10 106 12 71Q13 39 23 14Z" fill="#08070a" stroke="#251c16" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M23 14H75Q56 45 58 76Q61 112 78 135H29Q10 106 12 71Q13 39 23 14Z" fill="none" stroke="#b29b76" stroke-width="1.7" stroke-linejoin="round"/>
+        <g clip-path="url(#mana-chamber)">
+          <rect width="98" height="149" fill="#1a1117"/>
+          <path d="M26 19H67Q51 46 54 77Q57 110 70 130H32Q15 104 17 71Q19 41 26 19Z" fill="url(#mana-color)" clip-path="url(#mana-volume)"/>
+          <line id="mana-surface" x1="8" x2="91" y1="130" y2="130" stroke="#a6dfff" stroke-width="3" stroke-linecap="round" opacity="0"/>
+          <path d="M26 19H67Q51 46 54 77Q57 110 70 130H32Q15 104 17 71Q19 41 26 19Z" fill="url(#mana-glass)"/>
+          <path d="M27 30Q17 72 25 103M33 116l5 9" fill="none" stroke="#a6dfff" stroke-opacity=".27" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+        <path d="M22 9h56M27 141h60M15 43l4-14M12 99l3 12" fill="none" stroke="#fbeaaf" stroke-opacity=".58" stroke-width="1.25" stroke-linecap="round"/>
+        <circle cx="26" cy="10" r="2" fill="#f9d994"/><circle cx="31" cy="140" r="2" fill="#f9d994"/>
+      </g>
+    </svg>
+    <span class="action-vessel-reading" aria-hidden="true"><b>MP</b><strong id="mana-count">100 / 100</strong></span>
+  </div>
+  <span class="action-empty" aria-hidden="true"></span>
+</nav>
+<section id="inventory" role="dialog" aria-modal="true" aria-labelledby="inv-title" hidden>
+  <div class="inv-window">
+    <div class="inv-head"><h2 id="inv-title">Equipamento</h2><button id="close" type="button" aria-label="Fechar inventário" title="Fechar · B ou Esc">×</button></div>
+    <div class="inv-tabs" role="tablist" aria-label="Painéis do personagem">
+      <button id="tab-bag" type="button" role="tab" aria-controls="pane-bag" aria-selected="true">Equipamento</button>
+      <button id="tab-stats" type="button" role="tab" aria-controls="pane-stats" aria-selected="false" tabindex="-1">Atributos</button>
+    </div>
+    <div class="inv-layout">
+      <div class="inv-gear" aria-label="Equipamentos do Guardião">
+        <div class="inv-figure">
+          <div class="gear-col" aria-label="Armadura"><button class="gear-slot" type="button" data-gear="helmet"></button><button class="gear-slot" type="button" data-gear="chest"></button><button class="gear-slot" type="button" data-gear="pants"></button><button class="gear-slot" type="button" data-gear="gloves"></button><button class="gear-slot" type="button" data-gear="boots"></button></div>
+          <div class="inv-body-art" id="loadout-figure">
+            <img src="gear/guardian-original-v19.webp" width="1287" height="1222" alt="Guardião com seu conjunto de equipamento">
+            <canvas width="570" height="610" role="img" aria-label="Guardião com os equipamentos que está usando" hidden></canvas>
+          </div>
+          <div class="gear-col" aria-label="Acessórios"><button class="gear-slot" type="button" data-gear="necklace"></button><button class="gear-slot" type="button" data-gear="ring"></button><button class="gear-slot" type="button" data-gear="earrings"></button><button class="gear-slot" type="button" data-gear="cape"></button></div>
+          <div class="gear-hands" aria-label="Equipamentos nas mãos"><button class="gear-slot" type="button" data-gear="sword"></button><button class="gear-slot" type="button" data-gear="shield"></button></div>
+        </div>
+      </div>
+      <div class="inv-pane" id="pane-bag" role="tabpanel" aria-labelledby="tab-bag">
+        <h3>Bolsa</h3>
+        <div class="inv-grid">
+          <button class="bag-cell" id="red-slot" type="button" aria-pressed="false" aria-label="Poção de vida"><img src="q.webp" alt=""><span id="red-stock" aria-hidden="true"></span></button>
+          <button class="bag-cell" id="blue-slot" type="button" aria-pressed="false" aria-label="Poção de mana"><img src="e.webp" alt=""><span id="blue-stock" aria-hidden="true"></span></button>
+        </div>
+        <p id="item-detail" aria-live="polite">Selecione um item para ver os detalhes.</p>
+        <div class="loadout-controls">
+          <p id="loadout-selection">Selecione um equipamento ou um item da bolsa.</p>
+          <div class="loadout-buttons">
+            <button id="loadout-remove" type="button">Guardar na bolsa</button>
+            <button id="loadout-equip" type="button">Equipar</button>
+            <button id="loadout-clear" type="button">Cancelar seleção</button>
+          </div>
+          <p id="loadout-status" role="status"></p>
+        </div>
+      </div>
+      <div class="inv-pane" id="pane-stats" role="tabpanel" aria-labelledby="tab-stats" tabindex="0" hidden>
+        <h3>Atributos do Guardião</h3>
+        <dl class="inv-stats">
+          <div><dt>Nível</dt><dd>1</dd></div>
+          <div><dt>Vida (HP)</dt><dd id="stat-hp"></dd></div>
+          <div><dt>Mana</dt><dd id="stat-mana"></dd></div>
+          <div><dt>Velocidade base</dt><dd id="stat-speed"></dd></div>
+        </dl>
+      </div>
+      <section id="bank-vault" class="inv-pane bank-vault" aria-labelledby="bank-title" hidden>
+        <h3 id="bank-title">Baú do Banco</h3>
+        <p id="bank-help">Dois cliques ou dois toques movem um item ou uma pilha inteira.</p>
+        <div id="vault-slots" class="inv-grid">
+          <button class="bag-cell" type="button" data-potion-side="vault" data-potion-index="0" aria-pressed="false"><img src="q.webp" alt=""><span id="vault-red"></span></button>
+          <button class="bag-cell" type="button" data-potion-side="vault" data-potion-index="1" aria-pressed="false"><img src="e.webp" alt=""><span id="vault-blue"></span></button>
+        </div>
+        <button id="vault-transfer" type="button" disabled>Transferir selecionado</button>
+        <p id="vault-status" role="status"></p>
+      </section>
+    </div>
+  </div>
+</section>
+<button id="talk-npc" type="button" hidden>Conversar · F</button>
+<section id="npc-dialog" role="dialog" aria-modal="true" aria-labelledby="npc-name" hidden>
+<div class="npc-heading"><span id="npc-eyebrow">CONVERSA</span><h2 id="npc-name"></h2></div>
+<div id="npc-conversation">
+  <div class="npc-speech">
+    <span class="npc-mini" aria-hidden="true"><img id="npc-portrait" alt=""></span>
+    <p id="npc-line"></p>
+  </div>
+  <div id="npc-opening" hidden>
+    <p id="npc-opening-label" role="status"></p>
+    <span class="npc-timer" aria-hidden="true"><i></i></span>
+  </div>
+</div>
+<audio id="shop-greeting" preload="auto" src="audio/lojista-boas-vindas.mp3"></audio>
+<audio id="quest-greeting" preload="auto" src="audio/escriva-missoes-v22.mp3"></audio>
+<div id="quest-panel" hidden>
+  <div class="quest-notice"><p class="quest-seal" aria-hidden="true">✦</p>
+  <h3>Nenhuma missão disponível</h3><p>Os próximos avisos da cidade vão aparecer aqui.</p></div>
+</div>
+<div id="shop-panel" hidden>
+  <div class="shop-bar"><h3>Comprar ou vender poções</h3></div>
+  <div class="shop-row"><img src="q.webp" alt=""><div><strong>Poção de vida</strong><small id="shop-stock-0">Na bolsa: 0</small></div><button id="shop-buy-0" type="button" aria-label="Comprar uma poção de vida por 100 de ouro">Comprar<span>100 ouro</span></button><button id="shop-sell-0" type="button" aria-label="Vender uma poção de vida por 50 de ouro">Vender<span>50 ouro</span></button></div>
+  <div class="shop-row"><img src="e.webp" alt=""><div><strong>Poção de mana</strong><small id="shop-stock-1">Na bolsa: 0</small></div><button id="shop-buy-1" type="button" aria-label="Comprar uma poção de mana por 120 de ouro">Comprar<span>120 ouro</span></button><button id="shop-sell-1" type="button" aria-label="Vender uma poção de mana por 60 de ouro">Vender<span>60 ouro</span></button></div>
+  <p id="shop-status" role="status">Preços por unidade. As trocas usam apenas ouro do jogo.</p>
+</div><div class="npc-buttons"><button id="close-npc" type="button">Fechar</button></div></section>
+<div id="cover"><article><img class="startup-brand" src="desert-voice-logo.webp" alt="" width="384" height="147"><h2>Praça do Guardião</h2><p>WASD, setas ou toque no chão para andar. Espaço para atacar e Shift para esquivar.</p><p>Use 1–4 para habilidades, Q e E para poções, B para inventário e F para conversar.</p><button id="start" type="button">Jogar</button></article></div>
+<button id="open-promotions" type="button" aria-label="Promoções" aria-haspopup="dialog" aria-expanded="false" aria-controls="promotions-dialog" title="Promoções">
+  <img class="hud-static-icon" src="icon-promo-ticket-v28.svg?v=28" alt="" aria-hidden="true">
+</button>
+<dialog id="promotions-dialog" aria-labelledby="promotions-title">
+  <div class="settings-head"><h2 id="promotions-title">Promoções</h2><button id="close-promotions" type="button" aria-label="Fechar promoções" autofocus>×</button></div>
+  <p><strong>Nenhuma promoção ativa.</strong></p>
+  <p>Este espaço fica reservado para futuras campanhas do jogo. Não há compras com dinheiro real nesta versão.</p>
+</dialog>
+<button id="open-settings" type="button" aria-label="Configurações" aria-controls="settings-dialog" aria-haspopup="dialog" aria-expanded="false" title="Configurações">
+  <img class="hud-static-icon" src="icon-settings.svg" alt="" aria-hidden="true">
+</button>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="settings-head"><h2 id="settings-title">Configurações</h2><button id="close-settings" type="button" aria-label="Fechar configurações" autofocus>×</button></div>
+  <fieldset>
+    <legend>Gráficos / Imagem</legend>
+    <label class="settings-row">Zoom da câmera
+      <select id="settings-zoom">
+        <option value="0.9">Distante</option><option value="1">Normal</option><option value="1.16">Próximo</option>
+      </select>
+    </label>
+    <label class="settings-row"><input id="settings-motion" type="checkbox"> Movimento suave da câmera</label>
+  </fieldset>
+  <fieldset>
+    <legend>Som</legend>
+    <div class="settings-row"><label for="settings-volume">Volume geral</label><input id="settings-volume" type="range" min="0" max="100" step="1"><output id="settings-volume-value" for="settings-volume"></output></div>
+  </fieldset>
+  <fieldset>
+    <legend>Acessibilidade</legend>
+    <p>Posicione cada poção, habilidade e bolsa do seu jeito.</p>
+    <button id="start-layout" type="button">Editar barra de ações</button>
+  </fieldset>
+</dialog>
+<section id="settings-editor" aria-labelledby="settings-editor-title" hidden>
+  <h2 id="settings-editor-title">Editar barra de ações</h2>
+  <p id="settings-layout-help">Arraste cada ícone. No teclado, use Tab para escolher e as setas para mover. Shift acelera.</p>
+  <div class="settings-editor-buttons">
+    <button id="save-layout" type="button">Salvar posições</button>
+    <button id="reset-layout" type="button">Restaurar padrão</button>
+    <button id="cancel-layout" type="button">Cancelar</button>
+  </div>
+</section>
+<span class="sr-only" id="settings-announcement" role="status"></span>
+<script src="settings.js"></script>
+<script src="economy.js"></script>
+<script src="world-loadout-v43.js"></script>
+<script src="gear-art.js?v=43"></script>
+<script src="loadout.js?v=39"></script>
+<script src="hud-map.js?v=34"></script>
+<script src="gatekeeper-v30.js?v=30"></script>
+<script src="plaza-route-v34.js"></script>
+<script src="action-bar-v35.js?v=35"></script>
+<script src="game.js?v=43"></script>
+</html>

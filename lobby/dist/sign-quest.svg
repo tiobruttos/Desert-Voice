@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="149" height="56" viewBox="0 0 149 56">
+<defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="#784426"/><stop offset=".53" stop-color="#422118"/><stop offset="1" stop-color="#251113"/></linearGradient></defs>
+<path d="M22 49v7m105-7v7" stroke="#8e5229" stroke-width="6"/>
+<path d="m13 6 122 0 10 9v25l-11 9H15L4 40V15z" fill="#351b15" stroke="#80502b" stroke-width="4"/>
+<path d="m15 8 119 0 9 8v23l-10 8H16L6 39V16z" fill="url(#w)" stroke="#e7b36d" stroke-width="2"/>
+<path d="M9 18h25m81 0h25M10 38h24m81 0h25" stroke="#a76b47" opacity=".55"/>
+<circle cx="13" cy="28" r="3" fill="#b48648"/><circle cx="136" cy="28" r="3" fill="#b48648"/>
+<text x="74.5" y="36" fill="#ffe7ae" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold">Missões</text>
+</svg>

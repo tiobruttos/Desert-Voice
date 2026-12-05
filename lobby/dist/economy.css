@@ -1,0 +1,65 @@
+#currency-hud{
+  position:fixed;z-index:5;top:calc(max(8px,env(safe-area-inset-top)) + clamp(4px,.85vmin,10px));left:50%;transform:translateX(-50%);
+  display:flex;gap:clamp(4px,1.15vmin,9px);color:#fff5df;pointer-events:none;
+}
+.currency-pill{
+  display:flex;gap:6px;align-items:center;min-width:0;
+  padding:3px 9px 3px 5px;background:linear-gradient(#39281dea,#1d130dee);border:1px solid #89623d;
+  border-radius:7px;box-shadow:0 3px 9px #150e0bab,inset 0 1px 0 #ffe3a343;
+}
+.currency-pill .hud-static-icon{width:clamp(19px,3.1vmin,27px);height:auto;flex:none}
+.currency-pill strong,.currency-pill small{display:block;white-space:nowrap;line-height:1.045}
+.currency-pill strong{font:700 clamp(12px,2.45vmin,17px)/1.05 Georgia,serif;font-variant-numeric:tabular-nums;}
+.currency-pill small{font:600 clamp(9px,1.7vmin,11px)/1.12 system-ui;margin-top:2px}
+.currency-pill.crystal small{color:#bce6ff}.currency-pill.gold small{color:#ffe5a2}
+#open-promotions{
+  position:fixed;z-index:8;display:grid;place-items:center;padding:6px;
+  top:max(9px,env(safe-area-inset-top));
+  right:calc(max(9px,env(safe-area-inset-right)) + clamp(39px,5vmin,48px) + 6px);
+  width:clamp(39px,5vmin,48px);aspect-ratio:1;
+  border:2px ridge #ecc17b;border-radius:9px;background:#332117eb;box-shadow:0 3px 10px #120b08ab;
+}
+#open-promotions:hover{background:#5b3922}
+#open-promotions .hud-static-icon{width:100%;height:auto;filter:drop-shadow(0 2px 1px #160d07)}
+.dv-layout-edit #open-promotions,.dv-layout-edit #currency-hud{visibility:hidden}
+#promotions-dialog{
+  inset:0;max-width:min(420px,calc(100vw - 24px));width:100%;max-height:calc(100dvh - 24px);
+  margin:auto;padding:clamp(12px,3vmin,21px);overflow:auto;color:#fff6df;
+  border:2px ridge #ecc17b;border-radius:12px;background:#24180ffc;box-shadow:0 6px 28px #150d05cc;
+}
+#promotions-dialog::backdrop{background:#17110cb1}
+#close-promotions{min-width:38px;min-height:38px;padding:3px 8px;font-size:22px;line-height:1}
+#promotions-dialog p{font:14px/1.5 system-ui}
+#shop-panel[hidden]{display:none}
+#shop-panel{margin:8px 0 11px}
+#shop-panel h3{margin:0 0 7px;font:700 17px Georgia,serif;color:#ffe7a7}
+.shop-row{
+  display:grid;align-items:center;grid-template-columns:30px minmax(0,1fr) auto auto;
+  gap:5px;border-top:1px solid #755231;padding:7px 0;
+}
+.shop-row img{width:30px;height:30px;object-fit:contain}
+.shop-row strong,.shop-row small{display:block;font:clamp(11px,2.6vw,14px)/1.25 system-ui}
+.shop-row strong{font-weight:700}.shop-row small{color:#e9ce9b}
+.shop-row button{min-height:36px;min-width:45px;padding:4px 7px;font:700 clamp(10px,2.6vw,13px)/1.08 system-ui}
+.shop-row button span{display:block;color:#ffe1a0;font-weight:500;font-size:.88em}
+.shop-row button:disabled{opacity:.52;cursor:default}
+#shop-status{font:12px/1.32 system-ui;color:#e9ce9b;margin:3px 0;}
+@media(max-width:540px){
+ #currency-hud{top:calc(max(8px,env(safe-area-inset-top)) + max(55px,clamp(42px,calc(var(--plaza-width)*.067),76px) + 8px));}
+}
+@media(max-width:375px){
+ .shop-row{grid-template-columns:minmax(0,1fr) auto auto}
+ .shop-row img{display:none}
+}
+
+/* The gold stacks are wider than the blue gem; promotions uses its badge shape. */
+.currency-pill.gold .hud-static-icon{width:clamp(27px,5.2vmin,41px)}
+.currency-pill.crystal .hud-static-icon{width:clamp(21px,4.35vmin,31px)}
+#open-promotions{background:none;border:0;border-radius:50%;box-shadow:none;padding:0}
+#open-promotions:hover{background:none;filter:brightness(1.16)}
+#open-promotions .hud-static-icon{width:100%;height:100%;filter:drop-shadow(0 2px 2px #160d07)}
+
+.shop-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+#shop-panel .shop-bar h3{margin:0}
+#shop-voice-replay{min-height:33px;padding:4px 8px;font-size:13px}
+#shop-voice-status{font:12px/1.35 system-ui;color:#ffe4aa;margin:4px 0}

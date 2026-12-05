@@ -1,0 +1,236 @@
+#inventory{
+  position:absolute;inset:0;z-index:9;display:grid;place-items:center;
+  padding:clamp(5px,2vmin,16px);background:#100a0752;
+}
+.inv-window{
+  --brass:#965624;--bright:#f4c36f;
+  position:relative;width:min(100%,482px);max-height:100%;
+  overflow:auto;overscroll-behavior:contain;color:#eee1c4;
+  border:3px ridge #d49345;border-radius:8px;
+  background:#18110c;
+  box-shadow:inset 0 0 0 1px #3d2111,inset 0 0 0 3px #ba792c,0 15px 42px #0c080bbb;
+}
+.inv-window::before,.inv-window::after{
+  content:"";position:absolute;z-index:1;left:0;width:25px;height:25px;pointer-events:none;
+  background:center/contain no-repeat url("gear/frame-corner-v18.svg");
+}
+.inv-window::before{top:0}.inv-window::after{bottom:0;transform:scaleY(-1)}
+.inv-head{
+  position:relative;display:grid;place-items:center;min-height:35px;
+  background:linear-gradient(#281d12,#16120e 70%,#36271b);
+  border-bottom:1px solid #86542c;padding:4px 35px;
+}
+.inv-head h2{font:700 19px/1.2 Georgia,serif;color:#f6ebcf;margin:0;text-shadow:1px 2px #110c09}
+#close{
+  position:absolute;right:5px;top:3px;width:28px;height:28px;display:grid;place-items:center;
+  padding:0;background:linear-gradient(#4b2b1c,#24150e);border:1px solid #ac7140;
+  font:700 19px/1 Georgia,serif;color:#f7dac3;
+}
+.inv-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px 6px 4px;background:#1a140e;border-bottom:1px solid #664224}
+.inv-tabs button{
+  min-height:27px;padding:3px 5px;font:700 13px Georgia,serif;color:#f0dcc1;
+  border:1px solid #775139;box-shadow:inset 0 1px 0 #d8a55750;
+  background:linear-gradient(#3c2b1f,#201810);
+}
+.inv-tabs button[aria-selected=true]{
+  color:#fff9dd;text-shadow:0 1px #34180a;border-color:#ffd07f;
+  background:linear-gradient(#b75c06 0%,#ffb932 24%,#a74a05 61%,#f2870b 100%);
+  box-shadow:inset 0 0 0 1px #ffd29280,0 1px 5px #dd8c2970;
+}
+.inv-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:5px;padding:5px}
+.inv-gear,.inv-pane{min-width:0;border:1px solid #664529;border-radius:3px;background:#191410}
+.inv-gear{grid-area:1/1;position:relative;display:grid;place-items:center;padding:5px}
+.inv-pane{grid-area:1/2;padding:6px;background:linear-gradient(#251b13,#1c130d)}
+.inv-pane[hidden]{display:none}
+.inv-pane h3{font:700 14px Georgia,serif;color:#f5d99f;margin:0 0 6px;text-align:center}
+.inv-figure{
+  --slot:clamp(29px,7.6vmin,41px);--rowgap:3px;
+  width:100%;max-width:224px;
+  display:grid;grid-template-columns:var(--slot) minmax(0,1fr) var(--slot);
+  grid-template-rows:repeat(4,var(--slot)) calc(var(--slot) * 1.2);
+  column-gap:4px;row-gap:var(--rowgap);
+  position:relative;isolation:isolate;
+}
+.gear-col{display:grid;grid-auto-rows:var(--slot);gap:var(--rowgap);align-content:start;min-width:0;z-index:1}
+.gear-col:first-child{grid-area:1/1/6/2}
+.gear-col:nth-child(3){grid-area:1/3/5/4}
+.gear-slot,.bag-cell{
+  position:relative;display:grid;place-items:center;min-width:0;
+  overflow:hidden;color:#ffe6bb;border-radius:4px;
+}
+.gear-slot{
+  width:100%;height:100%;padding:0;
+  background:radial-gradient(ellipse at 52% 64%,#432041,#190f1d 66%,#100b13);
+  border:1px solid #b37974;box-shadow:inset 0 0 0 1px #814761,inset 0 0 0 2px #401a38;
+}
+.gear-slot.equipped{border-color:#dba38c;box-shadow:inset 0 0 0 1px #f1b0a299}
+.gear-slot.equipped,.loadout-cell.occupied{cursor:grab}
+.gear-slot.equipped:active,.loadout-cell.occupied:active{cursor:grabbing}
+.gear-slot img,.loadout-cell img{
+  width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none;
+}
+.gear-slot img,.loadout-cell img{object-fit:contain;padding:7%}
+.gear-slot .gear-mark,.loadout-cell .gear-mark{
+  position:static;display:block;padding:2px;color:#dbb7b1;font:600 8px/1.02 system-ui;
+  text-align:center;overflow-wrap:anywhere;pointer-events:none;
+}
+.gear-slot.empty .gear-mark{opacity:.73}
+.gear-slot img[hidden],.loadout-cell img[hidden],.gear-mark[hidden]{display:none}
+.gear-hands{
+  grid-area:5/2/6/4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(4px,1.15vmin,8px);padding-left:4px;z-index:1;
+}
+.inv-body-art{grid-area:1/2/5/3;position:relative;display:grid;place-items:center;min-width:0}
+.inv-body-art img,.inv-body-art canvas{
+  display:block;position:absolute;width:calc(100% + 6px);height:100%;
+  object-fit:contain;object-position:bottom center;
+  filter:drop-shadow(0 3px 2px #000d);
+}
+.inv-body-art img[hidden],.inv-body-art canvas[hidden]{display:none}
+.inv-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.bag-cell{aspect-ratio:1.04}
+button.bag-cell{
+  width:100%;padding:0;border:1px solid #6c4b31;
+  background:linear-gradient(155deg,#3c2a1e,#211610);
+}
+button.bag-cell:not(.loadout-cell){border-color:#be8445;background:radial-gradient(at 50% 40%,#78502c,#231610)}
+button.bag-cell.occupied{border-color:#cf9388;background:#2f142f}
+button.bag-cell[aria-pressed=true],button.loadout-picked,.gear-slot.loadout-picked{
+  border-color:#ffe3a0;outline:2px solid #ffdc87;outline-offset:0;z-index:2;
+}
+.bag-cell img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.bag-cell:not(.loadout-cell) img{padding:4%}
+.bag-cell span{
+  position:absolute;right:1px;bottom:1px;background:#160e0bd9;padding:0 2px;border-radius:2px;color:#fff5db;
+  font:700 clamp(8px,2vmin,11px)/1.15 system-ui;
+}
+#item-detail{margin:5px 0 0;font:11px/1.18 system-ui;color:#e8c28d;min-height:1.18em}
+.loadout-controls{margin-top:4px;border-top:1px solid #60412b;padding-top:3px}
+.loadout-controls p{font:11px/1.2 system-ui;margin:2px 0;color:#e8ca98}
+#loadout-selection{font-weight:700;color:#ffe4a7}
+#loadout-status:empty{display:none}
+#loadout-status{color:#edc67c}
+.loadout-buttons{display:flex;flex-wrap:wrap;gap:3px}
+.loadout-buttons button{font:700 10px/1.1 system-ui;padding:3px 5px;min-height:25px}
+.loadout-buttons button[hidden]{display:none}
+.loadout-buttons button:disabled{opacity:.48;cursor:default}
+.inv-stats{margin:7px 0 0}
+.inv-stats div{
+  display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding:7px 1px;
+  border-bottom:1px solid #644129;font:12px system-ui;
+}
+.inv-stats dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.inv-stats dt{color:#e2c8a0}
+@media(max-width:420px){
+  .inv-layout{gap:3px;padding:4px}
+  .inv-gear{padding:4px}.inv-pane{padding:4px}
+  .inv-figure{--slot:clamp(26px,8.4vw,35px);column-gap:3px}
+  .inv-grid{gap:2px}
+  .inv-pane h3{font-size:12px}
+  .inv-head h2{font-size:17px}
+  #item-detail,.loadout-controls p{font-size:10px}
+  .loadout-buttons button{min-height:24px}
+}
+@media(max-height:350px){
+  .inv-window{width:min(100%,425px)}
+  .inv-figure{--slot:29px}
+  .inv-pane .bag-cell{max-height:28px}
+}
+
+/* The bank reuses the player's real inventory, beside a separate vault. */
+#inventory[data-bank="true"] .inv-window{width:min(100%,710px)}
+#inventory[data-bank="true"] .inv-layout{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,.95fr);align-items:start}
+#inventory[data-bank="true"] .inv-tabs,#inventory[data-bank="true"] #loadout-equip,#inventory[data-bank="true"] #loadout-clear{display:none}
+#inventory[data-bank="true"] .inv-gear{align-self:stretch}
+#bank-vault{grid-area:1/3;padding:7px;background:linear-gradient(145deg,#38271a,#1b120d);box-shadow:inset 0 0 0 2px #a66d292b}
+#bank-vault[hidden]{display:none}
+#bank-help,#vault-status{margin:5px 0;color:#f1d8ab;font:12px/1.3 system-ui}
+#vault-status:empty{display:none}
+#vault-transfer{display:block;margin-top:7px;width:100%;min-height:33px;font-size:12px}
+#vault-transfer:disabled{opacity:.54}
+[data-potion-side].empty-potion{opacity:.58}
+#inventory .bag-cell,#inventory .gear-slot{touch-action:manipulation}
+@media(max-width:620px){
+  #inventory[data-bank="true"] .inv-layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #inventory[data-bank="true"] .inv-gear{grid-area:2/1/3/3;padding-block:7px}
+  #inventory[data-bank="true"] #pane-bag{grid-area:1/1}
+  #bank-vault{grid-area:1/2}
+}
+
+/* Keep the centered window and item targets stationary when instructions change. */
+.inv-window{scrollbar-gutter:stable}
+.inv-body-art{contain:layout paint;isolation:isolate}
+.inv-body-art img,.inv-body-art canvas{inset:0;width:100%;height:100%;object-position:center}
+#item-detail,#loadout-selection,#loadout-status,#vault-status{
+  box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+}
+#item-detail,#loadout-selection{block-size:2.5em}
+#loadout-status,#loadout-status:empty,#vault-status,#vault-status:empty{display:block;block-size:2.5em}
+.loadout-buttons{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;gap:3px
+}
+.loadout-buttons button,.loadout-buttons button[hidden]{
+  display:block;min-height:30px;overflow-wrap:anywhere;line-height:1.1
+}
+.loadout-buttons button[hidden]{visibility:hidden;pointer-events:none}
+#inventory[data-bank="true"] .loadout-buttons{grid-template-columns:minmax(0,1fr)}
+@media(max-width:420px){
+  #item-detail,#loadout-selection,#loadout-status,#loadout-status:empty,#vault-status,#vault-status:empty{block-size:3.6em}
+  .loadout-buttons button,.loadout-buttons button[hidden]{min-height:35px;padding:2px}
+}
+
+/* The inventory preview occupies a stable, dedicated column as gear changes. */
+#inventory:not([data-bank="true"]) .inv-window{width:min(100%,650px)}
+#inventory:not([data-bank="true"]) .inv-layout{grid-template-columns:minmax(0,1.30fr) minmax(0,1fr)}
+#inventory:not([data-bank="true"]) .inv-figure{max-width:360px}
+@media(min-width:600px) and (min-height:460px){
+  #inventory:not([data-bank="true"]) .inv-layout{gap:8px;padding:8px}
+  #inventory:not([data-bank="true"]) .inv-gear{padding:9px}
+  #inventory:not([data-bank="true"]) .inv-figure{
+    --slot:clamp(34px,7.3vmin,45px);
+    --rowgap:4px;
+    min-height:clamp(247px,45dvh,338px);
+    grid-template-rows:repeat(4,minmax(var(--slot),1fr)) calc(var(--slot) * 1.12);
+    column-gap:7px;
+  }
+  #inventory:not([data-bank="true"]) .gear-col{align-content:space-between}
+  #inventory:not([data-bank="true"]) .inv-body-art{place-self:stretch}
+}
+@media(min-width:421px) and (max-height:459px){
+  #inventory:not([data-bank="true"]) .inv-window{width:min(100%,574px)}
+  #inventory:not([data-bank="true"]) .inv-figure{max-width:306px}
+}
+@media(max-width:420px){
+  #inventory:not([data-bank="true"]) .inv-layout{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}
+}
+@media(min-width:600px) and (min-height:460px){
+  #inventory:not([data-bank="true"]) #pane-bag .inv-grid{max-width:232px;margin-inline:auto}
+}
+@media(min-width:560px) and (min-height:340px) and (max-height:459px){
+  #inventory:not([data-bank="true"]) .inv-figure{
+    min-height:clamp(174px,56dvh,236px);
+    grid-template-rows:repeat(4,minmax(var(--slot),1fr)) calc(var(--slot) * 1.12)
+  }
+  #inventory:not([data-bank="true"]) .gear-col{align-content:space-between}
+  #inventory:not([data-bank="true"]) #pane-bag .inv-grid{max-width:206px;margin-inline:auto}
+}
+
+/* Use the available paper-doll bay, without changing size on equip. */
+@media(min-width:700px) and (min-height:500px){
+  #inventory:not([data-bank="true"]) .inv-window{width:min(100%,728px)}
+  #inventory:not([data-bank="true"]) .inv-layout{grid-template-columns:minmax(0,1.48fr) minmax(0,1fr)}
+  #inventory:not([data-bank="true"]) .inv-figure{
+    max-width:408px;min-height:clamp(326px,54dvh,427px);
+    grid-template-rows:repeat(4,minmax(var(--slot),1fr)) calc(var(--slot) * 1.12);
+  }
+}
+
+/* On desktop the kit panel leaves the real actor visible beside it.
+   Narrow screens and the two-inventory vault keep the original layout. */
+@media(min-width:1120px) and (min-height:540px){
+  #inventory:not([data-bank="true"]){justify-items:end;background:#100a0733}
+  #inventory:not([data-bank="true"]) .inv-window{
+    width:min(50vw,728px);margin-inline-end:clamp(12px,3vw,44px)
+  }
+}

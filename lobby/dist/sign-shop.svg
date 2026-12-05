@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="149" height="60" viewBox="0 0 149 60">
+<defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="#67432f"/><stop offset=".53" stop-color="#362518"/><stop offset="1" stop-color="#231716"/></linearGradient></defs>
+<path d="M23 0v15m103-15v15" stroke="#704521" stroke-width="5"/><path d="M23 2v11m103-11v11" stroke="#e5ab52" stroke-width="1.4"/>
+<path d="m14 10 121 0 10 8v27l-10 10H14L4 45V18z" fill="url(#w)" stroke="#e3ad60" stroke-width="2.5"/>
+<path d="M7 19h34m67 0h34M7 46h28m80 0h27" stroke="#a66b43" opacity=".55"/>
+<path d="m14 15 7 0m107 0h7m-114 36h-7m121 0h-7" stroke="#fff0aa" stroke-width="2" stroke-linecap="round"/>
+<text x="74.5" y="42" fill="#ffe8b0" text-anchor="middle" font-family="Georgia,serif" font-size="23" font-weight="bold">Loja</text>
+</svg>

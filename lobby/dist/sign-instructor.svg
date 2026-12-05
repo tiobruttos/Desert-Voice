@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="75" viewBox="0 0 160 75">
+<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#5c3975"/><stop offset=".58" stop-color="#412650"/><stop offset="1" stop-color="#2b1c3d"/></linearGradient></defs>
+<path d="M7 10h146" stroke="#6d381e" stroke-width="7" stroke-linecap="round"/><path d="M7 8h146" stroke="#d78e46" stroke-width="2"/>
+<circle cx="8" cy="9" r="4" fill="#e9aa50"/><circle cx="152" cy="9" r="4" fill="#e9aa50"/>
+<path d="M16 11h128v43l-64 16-64-16z" fill="url(#f)" stroke="#e2a654" stroke-width="2.4"/>
+<path d="M22 14v36l58 15 58-15V14" fill="none" stroke="#d4a060" stroke-opacity=".7"/>
+<text x="80" y="41" text-anchor="middle" fill="#ffe9b4" font-family="Georgia,serif" font-size="18" font-weight="bold">Habilidades</text>
+<path d="m80 51 4 4-4 4-4-4z" fill="#dda75f"/>
+</svg>
