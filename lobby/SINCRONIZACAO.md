@@ -1,11 +1,21 @@
 # Sincronização do Desert Voice
 
-## Sincronizar o projeto
+A fonte compartilhada é `tiobruttos/Desert-Voice`, com a versão jogável em
+`main:lobby/dist/`. `desert-voice-lobby` permanece como registro da importação
+inicial da v43. O planejamento continua em `docs/`.
 
-A branch compartilhada do lobby é `desert-voice-lobby` neste repositório (`tiobruttos/Desert-Voice`). O diretório de trabalho do jogo é `lobby/dist`. A `main` continua reservada ao planejamento e às integrações revisadas.
+- **Dot e Agent Office:** atualize a base a partir de `main` antes de editar.
+  Crie uma branch por tarefa e use pull requests para integrar em `main`,
+  preservando o trabalho dos dois ambientes. Não use push forçado.
+- **Testes:** rode o lobby localmente conforme o README, confira a
+  funcionalidade alterada e informe o commit verificado.
+- **Publicação:** a hospedagem pública é separada do GitHub. Ao publicar o
+  lobby, confira o commit correspondente em `main`; um push não atualiza
+  automaticamente o site.
+- **Segurança:** mantenha credenciais, chaves, saves e gravações pessoais
+  fora dos arquivos versionados.
 
-- **Alterações no lobby aqui:** a versão publicada deve ter um commit correspondente na branch compartilhada. Confira o número da versão no commit e o envio no GitHub.
-- **The Agent Office ou outro servidor:** abra um checkout deste mesmo repositório, com acesso de escrita próprio, e faça as alterações partindo da branch compartilhada. Atualize a base antes de editar e teste antes de enviar. Se o trabalho for paralelo, use uma branch por tarefa e abra o pull request para `desert-voice-lobby`.
-- **Segurança:** não envie arquivos de configuração com segredos, áudios pessoais ou saves. Não use push forçado. Em caso de conflito, pare e reconcilie as mudanças sem sobrescrever trabalho de outra pessoa.
-
-Importação inicial: versão 43 do lobby publicado. A cópia de código e arte não inclui as gravações pessoais. O GitHub e a hospedagem pública são destinos separados; um push do servidor não publica o jogo automaticamente.
+A v43 corresponde ao código e à arte da revisão publicada
+`35d3a5a062799e96f48a804f316dbef3cb687d4a`; a distribuição no GitHub não
+inclui as duas gravações pessoais. Os caminhos opcionais e a operação sem
+locução estão documentados no [guia do lobby](README.md).

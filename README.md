@@ -2,6 +2,27 @@
 
 RPG de ação mobile na horizontal, ambientado em um mundo medieval de fantasia cristã protestante. O jogador parte da cidade para levar o Evangelho, servir às comunidades e enfrentar potestades espirituais. Pode jogar sozinho ou em um trio online.
 
+## Jogar agora: lobby v43
+
+A versão jogável está em [lobby/dist](lobby/dist) na branch padrão `main`.
+O código é HTML, CSS e JavaScript com Canvas. Os sprites, animações, ícones, roupas,
+itens e artes do mapa também estão nessa pasta; não há etapa de build.
+
+Na raiz do repositório, rode:
+
+```sh
+python -m http.server 8000 --directory lobby/dist
+```
+
+No Windows, pode usar `py` no lugar de `python`. Abra `http://localhost:8000`
+e clique em **Jogar**. Veja o [guia do lobby](lobby/README.md), a
+[lista dos 196 arquivos da v43](lobby/ARQUIVOS-v43.txt) e o
+[fluxo de trabalho do Dot e do Agent Office](lobby/SINCRONIZACAO.md).
+
+[Versão pública do lobby](https://desert-voice-lobby.fruitfulmatch6.chatgpt.site/).
+Os dois áudios pessoais opcionais não são distribuídos pelo GitHub; localmente
+o jogo mantém os diálogos escritos e abre a loja e o quadro de missões.
+
 - [Design do jogo](docs/design-do-jogo.md)
 - [Campanhas e referências bíblicas](docs/campanhas.md)
 
