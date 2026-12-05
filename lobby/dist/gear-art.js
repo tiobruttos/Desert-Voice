@@ -1144,6 +1144,7 @@
   }
   const api={
     ids,
+    singleSpriteReady:()=>sourceReady()&&atlasReady(clothAtlas.idle)&&movementReady(movementAtlas.cloth.run)&&Boolean(window.dvWorldLoadout?.assetsReady()),
     // World pose: anchor at the same crown-to-sole height as old character.
     drawWorld(g,x,y,height,{equipped,facing='right',walking:walk=false,direction,turnKey,time,motion,velocity,stridePhase,stepSpan,walkSheet=true}={}){
       if(!sourceReady()||!g||!height)return false;
