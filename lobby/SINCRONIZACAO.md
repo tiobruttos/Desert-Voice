@@ -30,3 +30,14 @@ e capa não mudam o conteúdo do inventário.
 Para repetir a verificação visual das oito direções com armadura completa,
 pano e apenas peitoral, execute `python -m http.server 8000 --directory lobby`
 da raiz do repositório e abra `http://localhost:8000/tests/corrida-guardiao.html`.
+
+## v45: sprites isolados e inventário
+
+Revisão da hospedagem: `6bd0748116045c44f0d52788df230c0ab75f3700`. O Guardião usa a mesma
+base de pano com cada peça individual e um escudo modular maior na mão
+esquerda. O inventário mantém armaduras e acessórios nos lados do retrato,
+com espada e escudo em quadros largos no rodapé.
+
+Para ver e exportar o ZIP com os 14 atlas em PNG transparente, execute
+`python -m http.server 8000 --directory lobby` e abra
+`http://localhost:8000/tests/sprites-guardiao.html`.

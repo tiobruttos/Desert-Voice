@@ -180,114 +180,79 @@ button.bag-cell[aria-pressed=true],button.loadout-picked,.gear-slot.loadout-pick
   .loadout-buttons button,.loadout-buttons button[hidden]{min-height:35px;padding:2px}
 }
 
-/* The inventory preview occupies a stable, dedicated column as gear changes. */
-#inventory:not([data-bank="true"]) .inv-window{width:min(100%,650px)}
-#inventory:not([data-bank="true"]) .inv-layout{grid-template-columns:minmax(0,1.30fr) minmax(0,1fr)}
-#inventory:not([data-bank="true"]) .inv-figure{max-width:360px}
-@media(min-width:600px) and (min-height:460px){
-  #inventory:not([data-bank="true"]) .inv-layout{gap:8px;padding:8px}
-  #inventory:not([data-bank="true"]) .inv-gear{padding:9px}
-  #inventory:not([data-bank="true"]) .inv-figure{
-    --slot:clamp(34px,7.3vmin,45px);
-    --rowgap:4px;
-    min-height:clamp(247px,45dvh,338px);
-    grid-template-rows:repeat(4,minmax(var(--slot),1fr)) calc(var(--slot) * 1.12);
-    column-gap:7px;
-  }
-  #inventory:not([data-bank="true"]) .gear-col{align-content:space-between}
-  #inventory:not([data-bank="true"]) .inv-body-art{place-self:stretch}
-}
-@media(min-width:421px) and (max-height:459px){
-  #inventory:not([data-bank="true"]) .inv-window{width:min(100%,574px)}
-  #inventory:not([data-bank="true"]) .inv-figure{max-width:306px}
-}
-@media(max-width:420px){
-  #inventory:not([data-bank="true"]) .inv-layout{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}
-}
-@media(min-width:600px) and (min-height:460px){
-  #inventory:not([data-bank="true"]) #pane-bag .inv-grid{max-width:232px;margin-inline:auto}
-}
-@media(min-width:560px) and (min-height:340px) and (max-height:459px){
-  #inventory:not([data-bank="true"]) .inv-figure{
-    min-height:clamp(174px,56dvh,236px);
-    grid-template-rows:repeat(4,minmax(var(--slot),1fr)) calc(var(--slot) * 1.12)
-  }
-  #inventory:not([data-bank="true"]) .gear-col{align-content:space-between}
-  #inventory:not([data-bank="true"]) #pane-bag .inv-grid{max-width:206px;margin-inline:auto}
-}
 
-/* Use the available paper-doll bay, without changing size on equip. */
-@media(min-width:700px) and (min-height:500px){
-  #inventory:not([data-bank="true"]) .inv-window{width:min(100%,728px)}
-  #inventory:not([data-bank="true"]) .inv-layout{grid-template-columns:minmax(0,1.48fr) minmax(0,1fr)}
-  #inventory:not([data-bank="true"]) .inv-figure{
-    max-width:408px;min-height:clamp(326px,54dvh,427px);
-    grid-template-rows:repeat(4,minmax(var(--slot),1fr)) calc(var(--slot) * 1.12);
-  }
+/* Paper doll: five armor slots, four accessories, and a continuous
+   bottom row for boots and the two weapon cases. The vault stays compact. */
+#inventory:not([data-bank="true"]) .inv-window{width:min(100%,690px)}
+#inventory:not([data-bank="true"]) .inv-layout{
+  grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:6px;padding:6px;
 }
-
-/* On desktop the kit panel leaves the real actor visible beside it.
-   Narrow screens and the two-inventory vault keep the original layout. */
+#inventory:not([data-bank="true"]) .inv-gear{
+  align-self:start;justify-items:center;align-items:start;padding:4px;
+}
+#inventory:not([data-bank="true"]) .inv-figure{
+  --slot:clamp(37px,8.3vmin,70px);--rowgap:2px;
+  max-width:448px;column-gap:2px;
+  grid-template-rows:repeat(5,var(--slot));
+}
+#inventory:not([data-bank="true"]) .gear-col{
+  align-content:start;margin:0;
+}
+#inventory:not([data-bank="true"]) .inv-body-art{
+  align-self:stretch;justify-self:stretch;
+  border:1px solid #8c6a464f;border-radius:3px;
+  background:radial-gradient(ellipse at 52% 68%,#4c3a30,#241c18 58%,#130e0d 96%);
+}
+#inventory:not([data-bank="true"]) .inv-body-art :is(img,canvas){
+  object-fit:contain;object-position:center;
+}
+#inventory:not([data-bank="true"]) .gear-hands{
+  grid-area:5/2/6/4;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:2px;padding:0;
+}
+#inventory:not([data-bank="true"]) .gear-slot{
+  background:
+    conic-gradient(from 34deg at 50% 53%,#7e4b9c54 0 22%,#38204b4d 22% 39%,#09061240 39% 65%,#4c2a745c 65% 82%,#8a509854 82%),
+    radial-gradient(ellipse at 46% 42%,#723f8a,#391b51 64%,#1d1029);
+  border:1px solid #ac794e;
+  box-shadow:inset 0 0 0 1px #3a182f,inset 0 0 0 2px #dea47170;
+}
+#inventory:not([data-bank="true"]) .gear-slot.equipped{
+  border-color:#ebbd79;
+  box-shadow:inset 0 0 0 1px #492334,inset 0 0 0 2px #ecb96b77;
+}
+#inventory:not([data-bank="true"]) .gear-hands .gear-slot{
+  border:2px solid #c98f53;
+  box-shadow:inset 0 0 0 1px #421b32,inset 0 0 0 2px #f1c4899c;
+}
+#inventory:not([data-bank="true"]) .gear-slot img{padding:2%}
+#inventory:not([data-bank="true"]) .gear-hands .gear-slot img{padding:0}
+#inventory:not([data-bank="true"]) .gear-slot.empty .gear-mark{
+  font-size:clamp(8px,1.25vmin,12px);color:#f6d0a6;
+}
+#inventory:not([data-bank="true"]) #pane-bag .inv-grid{
+  max-width:255px;gap:2px;margin-inline:auto;
+}
 @media(min-width:1120px) and (min-height:540px){
   #inventory:not([data-bank="true"]){justify-items:end;background:#100a0733}
   #inventory:not([data-bank="true"]) .inv-window{
-    width:min(50vw,728px);margin-inline-end:clamp(12px,3vw,44px)
+    width:min(53vw,770px);margin-inline-end:clamp(12px,3vw,44px)
   }
 }
-
-/* Keep the enlarged gear controls together without shrinking the paper doll.
-   The compact rails and weapon sockets share the same square size. */
-#inventory:not([data-bank="true"]) .inv-figure{
-  --rowgap:2px;
-  column-gap:3px;
-}
-#inventory:not([data-bank="true"]) .gear-col{align-content:start}
-#inventory:not([data-bank="true"]) .gear-hands{
-  grid-area:5/2/6/3;
-  grid-template-columns:repeat(2,var(--slot));
-  grid-auto-rows:var(--slot);
-  justify-content:center;
-  align-content:end;
-  gap:3px;
-  padding:0;
-}
-#inventory:not([data-bank="true"]) .inv-grid{gap:2px}
-@media(min-width:600px) and (min-height:460px){
-  #inventory:not([data-bank="true"]) .inv-figure{
-    --slot:clamp(42px,8.8vmin,57px);
-    --figure-height:clamp(247px,45dvh,338px);
-    min-height:var(--figure-height);
-  }
-  #inventory:not([data-bank="true"]) .gear-col{
-    /* The top socket is level on both rails, even with a fifth armor slot. */
-    margin-block-start:max(0px,calc((var(--figure-height) - 5 * var(--slot) - 8px) / 2));
-  }
-  #inventory:not([data-bank="true"]) #pane-bag .inv-grid{max-width:255px}
-}
-@media(min-width:700px) and (min-height:500px){
+@media(max-width:480px){
   #inventory:not([data-bank="true"]) .inv-layout{
-    grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr);
   }
+  #inventory:not([data-bank="true"]) .inv-gear{grid-area:1/1}
+  #inventory:not([data-bank="true"]) .inv-pane{grid-area:2/1}
   #inventory:not([data-bank="true"]) .inv-figure{
-    --figure-height:clamp(326px,54dvh,427px);
-    max-width:425px;
+    --slot:clamp(37px,12.3vw,54px);max-width:340px;
   }
 }
-@media(min-width:560px) and (min-height:340px) and (max-height:459px){
-  #inventory:not([data-bank="true"]) .inv-figure{--slot:clamp(34px,9.8vmin,44px)}
-  #inventory:not([data-bank="true"]) #pane-bag .inv-grid{max-width:225px}
-}
-@media(min-width:421px) and (min-height:351px) and (max-width:599px){
-  #inventory:not([data-bank="true"]) .inv-figure{--slot:clamp(34px,9vmin,45px)}
-}
-@media(max-width:420px){
-  #inventory:not([data-bank="true"]) .inv-figure{--slot:clamp(28px,8.8vw,37px)}
-  #inventory:not([data-bank="true"]) .gear-hands{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-  }
-}
-@media(min-width:421px) and (max-width:599px){
-  #inventory:not([data-bank="true"]) .gear-hands{
-    grid-template-columns:repeat(2,minmax(0,var(--slot)));
+@media(max-height:459px) and (min-width:481px){
+  #inventory:not([data-bank="true"]) .inv-window{width:min(100%,625px)}
+  #inventory:not([data-bank="true"]) .inv-figure{
+    --slot:clamp(31px,9.4vmin,43px);max-width:354px;
   }
 }

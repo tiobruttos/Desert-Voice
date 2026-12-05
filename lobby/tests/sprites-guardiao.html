@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../dist/">
+<title>Sprites do Guardião · uma peça por vez</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#201812;color:#f7e5bc;font:16px system-ui;padding:clamp(14px,3vw,40px)}
+main{max-width:1200px;margin:auto}h1{font:700 clamp(24px,4vw,42px) Georgia;margin:0}
+form{margin-block:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}button,select{color:#fff5db;background:#51301d;border:1px solid #dbac6e;padding:9px 13px;font:inherit;border-radius:5px}
+button:enabled{cursor:pointer}button:disabled{opacity:.55}#sprites{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}figure{margin:0;border:1px solid #826143;text-align:center;border-radius:6px;background:radial-gradient(ellipse at 50% 65%,#473725,#211914 74%);overflow:hidden}canvas{display:block;max-width:100%;height:auto}figcaption{background:#130e0a;padding:7px}
+</style>
+<main>
+  <h1>Guardião: uma peça por vez</h1>
+  <p>Os sprites são renderizados pelo mesmo código do lobby, sem alterar o equipamento salvo.</p>
+  <form>
+    <label>Direção <select id="direcao"></select></label>
+    <label>Pose <select id="pose"><option value="run">Corrida</option><option value="idle">Repouso</option></select></label>
+    <button id="download" type="button" disabled>Baixar os sprites em ZIP</button>
+  </form>
+  <p id="status" role="status">Carregando os recursos…</p>
+  <section id="sprites" aria-label="Sete variações do Guardião"></section>
+</main>
+<script src="world-loadout-v43.js?v=45"></script>
+<script src="gear-art.js?v=45"></script>
+<script>
+'use strict';
+const slots=[
+  ['helmet','Capacete','capacete'],['chest','Peitoral','peitoral'],
+  ['pants','Calças','calcas'],['boots','Botas','botas'],
+  ['gloves','Luvas','luvas'],['sword','Espada','espada'],['shield','Escudo','escudo']
+];
+const headings=[
+  ['Sul',0,1],['Sudoeste',-1,1],['Oeste',-1,0],['Noroeste',-1,-1],
+  ['Norte',0,-1],['Nordeste',1,-1],['Leste',1,0],['Sudeste',1,1]
+];
+const w=256,h=256,feetX=128,feetY=222,actorHeight=182;
+const dir=document.querySelector('#direcao'),pose=document.querySelector('#pose'),download=document.querySelector('#download'),status=document.querySelector('#status'),area=document.querySelector('#sprites');
+for (const [name] of headings){const option=document.createElement('option');option.textContent=name;dir.append(option);}
+dir.selectedIndex=7;
+const canvas=(width=w,height=h)=>Object.assign(document.createElement('canvas'),{width,height});
+const cells=slots.map(([id,name])=>{
+  const figure=document.createElement('figure'),p=document.createElement('figcaption'),img=canvas(),g=img.getContext('2d');
+  p.textContent=name;
+  figure.append(img,p);area.append(figure);
+  return {id,g};
+});
+function render(g,dirIndex,frame,run,id,x=0,y=0){
+  const [,dx,dy]=headings[dirIndex];
+  return window.dvGearArt.drawWorld(g,x+feetX,y+feetY,actorHeight,{
+    direction:{x:dx,y:dy},equipped:key=>id===key,walking:run,
+    time:1000,stridePhase:2*Math.PI*(frame+.25)/8
+  });
+}
+const encoder=new TextEncoder();
+const table=Uint32Array.from({length:256},(_,byte)=>{
+  let n=byte;for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n>>>0;
+});
+const crc32=bytes=>{let n=0xffffffff;for(const byte of bytes)n=table[(n^byte)&255]^(n>>>8);return (n^0xffffffff)>>>0;};
+function makeZip(files){
+  const parts=[],central=[];let offset=0,centralSize=0;
+  for(const [name,bytes] of files){
+    const filename=encoder.encode(name),crc=crc32(bytes);
+    const pack=(n)=>{const out=new Uint8Array(n+filename.length);out.set(filename,n);return [out,new DataView(out.buffer)];};
+    const [local,l]=pack(30),[index,c]=pack(46);
+    l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);
+    l.setUint32(14,crc,true);l.setUint32(18,bytes.length,true);l.setUint32(22,bytes.length,true);l.setUint16(26,filename.length,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);
+    c.setUint32(16,crc,true);c.setUint32(20,bytes.length,true);c.setUint32(24,bytes.length,true);c.setUint16(28,filename.length,true);c.setUint32(42,offset,true);
+    parts.push(local,bytes);central.push(index);offset+=local.length+bytes.length;centralSize+=index.length;
+  }
+  const e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);
+  return new Blob([...parts,...central,e],{type:'application/zip'});
+}
+const png=c=>new Promise((ok,fail)=>c.toBlob(async b=>b?ok(new Uint8Array(await b.arrayBuffer())):fail(new Error('Falha ao exportar PNG.')),'image/png'));
+let exporting=false;
+function draw(t){
+  if(!exporting){
+    const frame=Math.floor(t/100)%8;
+    for(const {id,g} of cells){g.clearRect(0,0,w,h);render(g,dir.selectedIndex,frame,pose.value==='run',id);}
+  }
+  requestAnimationFrame(draw);
+}
+download.addEventListener('click',async()=>{
+  exporting=true;download.disabled=true;
+  const files=[];
+  try{
+    for(const [id,name,file] of slots){
+      status.textContent='Exportando: '+name+'…';
+      for(const run of [true,false]){
+        const cols=run?8:1,c=canvas(w*cols,h*headings.length),g=c.getContext('2d');
+        for(let row=0;row<headings.length;row++)for(let col=0;col<cols;col++){
+          g.save();g.beginPath();g.rect(col*w,row*h,w,h);g.clip();
+          const succeeded=render(g,row,col,run,id,col*w,row*h);g.restore();
+          if(!succeeded)throw new Error('Não consegui renderizar '+name+'.');
+        }
+        files.push([file+'-'+(run?'corrida':'repouso')+'.png',await png(c)]);
+      }
+    }
+    files.push(['README.txt',encoder.encode('Desert Voice v45 — Guardião em roupa de pano com uma peça por vez.\n14 atlas PNG transparentes. Célula 256×256, âncora dos pés (128, 222).\nLinhas de cima para baixo: '+headings.map(h=>h[0]).join(', ')+'.\nCorrida: oito quadros por direção, colunas da esquerda para a direita (no jogo, fase ligada à distância percorrida).\nRepouso: uma pose-base por direção; no jogo, respiração suave aplicada pelo motor.\nEspada na mão direita; escudo na mão esquerda.\n')]);
+    const url=URL.createObjectURL(makeZip(files)),a=document.createElement('a');
+    a.href=url;a.download='Desert-Voice-Guardiao-Sprites-7-Pecas-v45.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    status.textContent='ZIP pronto: 14 folhas de sprites e um guia.';
+  }catch(error){status.textContent=error.message;}
+  finally{exporting=false;download.disabled=false;}
+});
+let attempts=0;
+function ready(){
+  if(window.dvGearArt?.singleSpriteReady()){
+    status.textContent='7 trajes · 8 direções · 8 quadros de corrida por direção';
+    download.disabled=false;requestAnimationFrame(draw);
+  }else if(++attempts<60)setTimeout(ready,200);
+  else status.textContent='Não foi possível carregar os sprites. Abra a partir do servidor local conforme o README.';
+}
+window.addEventListener('load',ready);
+</script>
+</html>
