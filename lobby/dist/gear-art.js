@@ -455,6 +455,26 @@
   }
   const blend=(a,b,t)=>a+(b-a)*t;
   const ease=v=>{const t=bound(v,0,1);return t*t*(3-2*t);};
+  function combatPose(entry){
+    if(!entry||!Number.isInteger(entry.slot)||entry.slot>4||entry.slot<-1)return null;
+    if(entry.slot===-1)return entry.shieldAway?{slot:-1,shieldAway:true}:null;
+    const t=bound((+entry.age||0)/Math.max(.12,+entry.duration||.48),0,1);
+    const side=entry.side<0?-1:1;
+    const up=ease(t/.29),chop=ease((t-.29)/.35),release=ease((t-.74)/.26);
+    const hold=1-release,active=up*hold;
+    const strike=ease((t-.31)/.25)*hold;
+    const rush=ease(t/.19)*hold,throwRelease=ease((t-.20)/.35);
+    // R/L are anatomical hand targets in a single directional pose; the
+    // two basic hits cross the top of an opaque figure-eight in turns.
+    const poses=[
+      {rx:side*(.106*up-.173*chop)*hold,ry:(-.387*up+.341*chop)*hold,lx:side*.025*strike,ly:-.040*active,lean:side*(.063*up-.083*chop)*hold},
+      {rx:side*(.056*up-.128*chop)*hold,ry:(-.100*up+.061*chop)*hold,lx:0,ly:-.055*active,lean:-side*.087*strike},
+      {rx:side*.035*strike,ry:-.028*active,lx:side*(-.087*up+.176*throwRelease)*hold,ly:(-.157*up+.069*throwRelease)*hold,lean:side*.072*strike},
+      {rx:0,ry:-.055*rush,lx:side*.143*rush,ly:-.144*rush,lean:side*.119*rush},
+      {rx:side*.084*active,ry:-.192*active,lx:-side*.043*active,ly:-.093*active,lean:side*.027*active}
+    ];
+    return {...poses[entry.slot],slot:entry.slot,side,t,active,up,chop,hold,shieldAway:Boolean(entry.shieldAway)};
+  }
   // The tip is measured relative to the hilt, rather than rotating a sprite
   // around its own center. All angles are in projected screen coordinates.
   function swordTurn(m,held,tipX,tipY,outward){
@@ -462,6 +482,20 @@
     const aimX=m.travelX+outward*.13*(1-Math.abs(m.travelX));
     const aimY=m.travelY*.59-.31;
     const ready=Math.atan2(aimY,aimX);
+    const c=m.combat;
+    if(c&&c.slot>=0){
+      let target=from;
+      if(c.slot===0){
+        const high=-Math.PI/2+c.side*.42;
+        const finish=Math.PI/2-c.side*.72;
+        target=from+angleDelta(high,from)*c.up+angleDelta(finish,high)*c.chop;
+      }else if(c.slot===1){
+        const horizontal=c.side>0?0:Math.PI;
+        target=from+angleDelta(horizontal+c.side*.37,from)*c.up-c.side*.80*c.chop;
+      }else if(c.slot===3)target=from+angleDelta(ready,from)*c.active*.62;
+      else if(c.slot===4)target=from+angleDelta(-Math.PI/2+c.side*.23,from)*c.active;
+      return angleDelta(target,from)*c.hold+held*.075;
+    }
     if(m.exercise){
       const e=m.exercise,raised=-Math.PI/2+outward*.14;
       const finish=Math.atan2(.44+Math.max(0,m.travelY)*.19,m.travelX*.87+outward*.46);
@@ -564,7 +598,7 @@
     const transfer=(right.load-left.load)*.5;
     const compression=Math.max(right.load,left.load);
     const bob=h*(m.run*(.017*compression+.007)+breath*.003*(1-m.run));
-    const lean=m.headingX*.148*m.run+m.turn*.043+transfer*.017*m.run;
+    const lean=m.headingX*.148*m.run+m.turn*.043+transfer*.017*m.run+(m.combat?.lean||0);
     return {...m,bob,lean,pelvis:w*(m.headingX*.015+transfer*.013)*m.run,transfer};
   }
   // Four actual joints per side, measured in approved sprite space, not
@@ -725,6 +759,18 @@
     const fore=rotateVector([c[0]-b[0],c[1]-b[1]],follow*.62+swing*.17+small*.7);
     const relaxed=[elbow[0]+fore[0],elbow[1]+fore[1]];
     const outside=Math.sign(c[0]-w*.505)||1;
+    if(m.combat&&m.combat.slot>=0){
+      const q=m.combat,right=side===1;
+      const fx=(right?q.rx:q.lx)*w,fy=(right?q.ry:q.ly)*h;
+      const thrust=(q.slot===2&&!right||q.slot===3&&!right)?.067*q.active:0;
+      const root=[shoulder[0]+fx*.24+w*m.travelX*thrust,
+        shoulder[1]+fy*.19];
+      const hand=[relaxed[0]+fx+w*m.travelX*thrust,relaxed[1]+fy+h*m.travelY*thrust*.6];
+      const anim=solveLeg(original,hand,outside,1,root,1.08);
+      const amount=bound(q.active*1.3+Math.hypot(fx/w,fy/h)*1.2,0,1);
+      return [root,[blend(elbow[0],anim[1][0],amount),blend(elbow[1],anim[1][1],amount)],
+        [blend(relaxed[0],anim[2][0],amount),blend(relaxed[1],anim[2][1],amount)]];
+    }
     const e=m.exercise,bladeMove=side===1&&e;
     const prep=bladeMove?e.load*(1-e.sweep)*(1-e.returning):0;
     const sweep=bladeMove?e.sweep*(1-e.returning):0;
@@ -854,7 +900,7 @@
   function paintOctant(g,x,y,w,h,index,mask,m){
     const [name,compress,lean]=directions[index],f=profiles[index],type=name||'front';
     const b=name?directionalBase(name,mask):renderBase(withoutWeapons(mask));
-    const still=m.run<.019&&m.guard<.032&&!m.exercise;
+    const still=m.run<.019&&m.guard<.032&&!m.exercise&&!(m.combat?.slot>=0);
     const p=still?bodyMotion(w,h,m):rigMotion(w,h,type,m);
     if(still){
       const quiet={x:p.pelvis,y:p.bob*.61,rotate:.009*Math.sin(p.air*2.08)};
@@ -1097,6 +1143,17 @@
       if(Number.isInteger(previous)&&Math.abs(angleDelta(slot*STEP,previous*STEP))<STEP*.58)octant=previous;
       state.octant=octant;
     }
+    const combat=combatPose(opts.combat);
+    if(combat){
+      const m={phase,run,capeLag,clothX,clothY,clothDrive,guard,combat,air:now/1000,
+        headingX:Math.cos(angle+Math.PI/4),headingY:Math.sin(angle+Math.PI/4),
+        turn:bound(amount,-.65,.65),yaw:bound(angleDelta(slot*STEP,octant*STEP)/STEP,-.64,.64),
+        travelX:Math.cos(travelAngle),travelY:Math.sin(travelAngle),
+        stepSpan:Number.isFinite(opts.stepSpan)?opts.stepSpan:.77};
+      const shownMask=combat.shieldAway?mask&~(1<<ids.indexOf('shield')):mask;
+      paintOctant(g,x,y,w,h,octant,shownMask,m);
+      return;
+    }
     // Partial loadouts use the same bounding box, bones and eight-frame
     // cycle as the approved cloth hero. Equipped pieces are added over
     // that exact pose rather than switching to an older character asset.
@@ -1148,12 +1205,12 @@
     ids,
     singleSpriteReady:()=>sourceReady()&&atlasReady(clothAtlas.idle)&&movementReady(movementAtlas.cloth.run)&&Boolean(window.dvWorldLoadout?.assetsReady()),
     // World pose: anchor at the same crown-to-sole height as old character.
-    drawWorld(g,x,y,height,{equipped,facing='right',walking:walk=false,direction,turnKey,time,motion,velocity,stridePhase,stepSpan,walkSheet=true,animateIdle=false}={}){
+    drawWorld(g,x,y,height,{equipped,facing='right',walking:walk=false,direction,turnKey,time,motion,velocity,stridePhase,stepSpan,walkSheet=true,animateIdle=false,combat=null}={}){
       if(!sourceReady()||!g||!height)return false;
       try{
         const mask=maskOf(equipped),r=height/(SOLE-CROWN),w=W*r,h=H*r;
         const left=x-659*r,top=y-SOLE*r;
-        directional(g,left,top,w,h,mask,walk,direction||{x:facing==='left'?-1:1,y:1},turnKey,{time,motion,velocity,stridePhase,stepSpan,walkSheet,animateIdle});
+        directional(g,left,top,w,h,mask,walk,direction||{x:facing==='left'?-1:1,y:1},turnKey,{time,motion,velocity,stridePhase,stepSpan,walkSheet,animateIdle,combat});
         return true;
       }catch{return false;}
     },

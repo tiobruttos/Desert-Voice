@@ -30,7 +30,8 @@ const npcActions={
 };
 const names=['Ataque','Espada do Espírito','Escudo da Fé','Arremetida','Armadura de Deus','Dash'];
 const delays=[.43,5,7,6,12,2], manaCosts=[0,15,18,22,25,0];
-const BASIC_REACH=2.15, TRAINING_XP=25, LEVEL_STORAGE='desert-voice-progression-v1';
+const ATTACK_DURATION=[.40,.55,.45,.43,.48,.24], ATTACK_CONTACT=[.17,.24,.15,.09,0,0];
+const BASIC_REACH=2.15, FIRE_REACH=3.25, STUN_SECONDS=3, GUARD_SECONDS=3, TRAINING_XP=25, LEVEL_STORAGE='desert-voice-progression-v1';
 const combatModes=['off','basic','skills'], nextLevel=level=>100+40*(level-1);
 let combatMode='off', progression=readProgression(), nextAutoAt=0, lastAutoAction=-1, guardFromAuto=false;
 function readProgression(){
@@ -54,6 +55,7 @@ function addTrainingXp(amount){
 function setCombatMode(mode){
   if(!combatModes.includes(mode)||!active||settingsOpen()||!inventory.hidden||!npcDialog.hidden)return combatState();
   combatMode=mode;nextAutoAt=t;lastAutoAction=-1;
+  if(p.action?.auto&&!p.action.hit&&(mode==='off'||mode!=='skills'&&p.action.slot!==0))p.action=null;
   if(mode!=='skills'){
     // Pause in-flight automation, not skills the player cast manually.
     if(bubble?.auto)bubble=null;
@@ -230,7 +232,7 @@ function reset(){
   const supplies=getSupplies();
   endNpcTimeline();stash=supplies.stash;wallet=supplies.wallet;activeNpc=null;bankOpen=false;questPanel.hidden=true;window.dvLoadout?.setBank();economy()?.closeShop();
   npcs.forEach((npc,i)=>{[npc.x,npc.y]=npc.route[0];npc.next=npc.stationary?0:1;npc.resume=.55+i*.24;npc.stride=0;npc.walking=false;npc.flip=npc.kind==='quest';});
-  p={x:-4.6,y:4.2,hp:120,mana:100,potions:supplies.bag,dx:0.64,dy:1,facing:'right',renderDirection:{x:Math.SQRT1_2,y:Math.SQRT1_2},walking:false,stride:0,runCycle:0,vx:0,vy:0,motion:0,action:null}; enemies=patio.targets.map(([x,y],i)=>({x,y,hp:65,at:1.8+i*.65,respawn:0,magic:i===1}));
+  p={x:-4.6,y:4.2,hp:120,mana:100,potions:supplies.bag,dx:0.64,dy:1,facing:'right',renderDirection:{x:Math.SQRT1_2,y:Math.SQRT1_2},walking:false,stride:0,runCycle:0,vx:0,vy:0,motion:0,action:null,cutSide:1,queuedBasic:null}; enemies=patio.targets.map(([x,y],i)=>({x,y,homeX:x,homeY:y,hp:65,at:1.8+i*.65,respawn:0,stunnedUntil:0,magic:i===1}));
   economy()?.init(wallet,()=>p.potions,()=>{saveSupplies();playGameSound('move');});
   shots=[];bursts=[];footDust=[];cool=names.map(()=>0);guard=0;bubble=null;move={x:0,y:0};aim=null;t=0;sceneryTime=0;wander=null;cameraX=cameraY=cameraScale=null;active=true;cover.hidden=true;inventory.hidden=true;npcDialog.hidden=true;talkButton.hidden=true;
   combatMode='off';nextAutoAt=0;lastAutoAction=-1;guardFromAuto=false;signalCombat();
@@ -243,27 +245,81 @@ function between(e,a,b){
   return Math.hypot(e.x-a.x-x*f,e.y-a.y-y*f);
 }
 function ring(x,y,r,color){bursts.push({x,y,r,color,end:t+.26});}
-function cast(i,d={x:p.dx,y:p.dy},auto=null){
-  if(!active||settingsOpen()||!inventory.hidden||!npcDialog.hidden||cool[i]>t||bubble)return false;
-  if(p.mana<manaCosts[i]){if(!auto)hint.textContent="Mana insuficiente. Pressione E para usar uma poção.";return false;}
-  p.mana-=manaCosts[i];playGameSound(i===0?'hit':i===5?'dash':'skill');
-  cool[i]=t+delays[i];
-  p.action={slot:i,start:t};
-  if(auto){p.dx=d.x;p.dy=d.y;}
-  if(i===0){
-    let nearest=null, range=BASIC_REACH;
-    for(const e of enemies){const gap=dist(p,e);if(e.hp>0&&gap<=range){nearest=e;range=gap;}}
-    if(nearest){d=direction(nearest.x-p.x,nearest.y-p.y);p.dx=d.x;p.dy=d.y;nearest.hp-=16.5;}
-    ring(p.x+d.x,p.y+d.y,1.15,'#ffe2ac');
+function inArc(origin,e,d,range,cosine){
+  const x=e.x-origin.x,y=e.y-origin.y,delta=Math.hypot(x,y);
+  return delta<=range&&(delta<.01||(x*d.x+y*d.y)/delta>=cosine);
+}
+function closestTraining(range){
+  return enemies.reduce((best,e)=>e.hp>0&&dist(e,p)<=range&&(!best||dist(e,p)<dist(best,p))?e:best,null);
+}
+function impact(action){
+  const {slot,d,auto}=action;
+  action.hit=true;
+  if(slot===0){
+    let near=null;
+    for(const e of enemies)if(e.hp>0&&inArc(p,e,d,BASIC_REACH,.24)&&(!near||dist(e,p)<dist(near,p)))near=e;
+    if(near){near.hp-=16.5;ring(near.x,near.y,.47,'#ffdfab');playGameSound('hit');}
   }
-  if(i===1){for(const e of enemies)if(e.hp>0&&dist(p,e)<=2.6)e.hp-=26.4;ring(p.x,p.y,2.6,'#ffe893');}
-  if(i===2)shots.push({x:p.x,y:p.y,d,left:7,back:false,hit:new Set(),auto:Boolean(auto)});
-  if(i===3||i===5){if(i===5&&Math.hypot(move.x,move.y)>.1)d=direction(move.x,move.y);
-    p.dx=d.x;p.dy=d.y;
-    const runLength=auto&&i===3?clamp(auto.gap-.50,.38,1.65):i===3?4.5:3.5;
-    bubble={d,left:runLength,charge:i===3,hit:new Set(),auto:Boolean(auto)};}
-  if(i===4){guard=t+3;guardFromAuto=Boolean(auto);}
+  if(slot===1){
+    for(const e of enemies)if(e.hp>0&&inArc(p,e,d,FIRE_REACH,.43)){
+      e.hp-=26.4;ring(e.x,e.y,.78,'#ff7433');
+    }
+  }
+  if(slot===2){
+    const x=p.x+d.x*.43-d.y*.19,y=p.y+d.y*.43+d.x*.19;
+    shots.push({x,y,origin:{x,y},d,dir:d,progress:0,started:t,back:false,hit:new Set(),auto:Boolean(auto)});
+  }
+  if(slot===3){
+    const length=auto?clamp(auto.gap-.38,.48,1.90):4.5;
+    bubble={d,left:length,total:length,charge:true,hit:new Set(),auto:Boolean(auto)};
+  }
+  if(slot===4){guard=t+GUARD_SECONDS;guardFromAuto=Boolean(auto);}
+}
+function cast(i,d={x:p.dx,y:p.dy},auto=null){
+  if(!active||settingsOpen()||!inventory.hidden||!npcDialog.hidden||bubble)return false;
+  const unfinished=p.action&&t<p.action.start+p.action.duration;
+  if(cool[i]>t||unfinished&&i!==5||i===2&&shots.length){
+    if(i===0&&!auto&&t>=cool[0]-.43&&(!unfinished||p.action.slot===0))p.queuedBasic={ends:t+.45};
+    return false;
+  }
+  if(p.mana<manaCosts[i]){if(!auto)hint.textContent="Mana insuficiente. Pressione E para usar uma poção.";return false;}
+  if(i===0){
+    const nearby=closestTraining(BASIC_REACH);
+    if(nearby)d=direction(nearby.x-p.x,nearby.y-p.y);
+  }
+  if(i===5&&Math.hypot(move.x,move.y)>.1)d=move;
+  d=direction(d.x,d.y);
+  p.dx=d.x;p.dy=d.y;
+  p.renderDirection=direction(d.x,d.y*.64);
+  p.mana-=manaCosts[i];
+  if(i!==0)playGameSound(i===5?'dash':'skill');
+  else playGameSound('swing');
+  cool[i]=t+delays[i];
+  const side=i===0?p.cutSide:1;
+  if(i===0)p.cutSide*=-1;
+  p.queuedBasic=null;
+  p.action={slot:i,start:t,duration:ATTACK_DURATION[i],d,auto,side,hit:false};
+  if(i===5){
+    p.queuedBasic=null;
+    bubble={d,left:3.5,total:3.5,charge:false,hit:new Set(),auto:Boolean(auto)};
+  }
+  if(ATTACK_CONTACT[i]===0)impact(p.action);
   return true;
+}
+function stepAttack(){
+  const a=p.action;
+  if(a&&!a.hit&&t-a.start>=ATTACK_CONTACT[a.slot])impact(a);
+  if(p.queuedBasic){
+    if(t>p.queuedBasic.ends)p.queuedBasic=null;
+    else if(!bubble&&t>=cool[0]&&(!a||t>=a.start+a.duration))cast(0);
+  }
+}
+function stunAndPush(e,d){
+  e.hp-=21.45;e.stunnedUntil=t+STUN_SECONDS;
+  // Mark impact once for this charge; subsequent movement merely plays
+  // out its knockback. Stay inside the arena and respect scenery.
+  e.knockback={x:d.x,y:d.y,left:1.34};
+  ring(e.x,e.y,.67,'#b9ecff');
 }
 function stepAutoCombat(traveling){
   if(combatMode==='off'||traveling||aim||bubble||t<nextAutoAt)return;
@@ -509,7 +565,7 @@ function playGameSound(kind){
     const t0=gameAudio.currentTime, o=gameAudio.createOscillator(), gain=gameAudio.createGain();
     const [first,last,note]={
       potion:[475,720,.14],skill:[312,556,.15],hit:[138,78,.095],
-      dash:[250,110,.105],move:[515,735,.09]
+      dash:[250,110,.105],move:[515,735,.09],swing:[375,147,.115]
     }[kind];
     o.type=kind==='hit'?'triangle':'sine';
     o.frequency.setValueAtTime(first,t0);o.frequency.exponentialRampToValueAtTime(last,t0+note);
@@ -756,7 +812,7 @@ function stepNpcs(dt){
   }
 }
 function step(dt){
-  t+=dt;stepNpcs(dt);const from={x:p.x,y:p.y};
+  t+=dt;stepNpcs(dt);stepAttack();const from={x:p.x,y:p.y};
   const down=(key,arrow)=>Number(keys.has(key)||keys.has(arrow));
   move=direction(down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),down('KeyS','ArrowDown')-down('KeyW','ArrowUp'));
   const wasFollowing=Boolean(wander);
@@ -773,7 +829,12 @@ function step(dt){
     p.vx=p.vy=0;
     const amount=Math.min(bubble.left,15*dt);
     const advanced=travel(p,bubble.d.x*amount,bubble.d.y*amount,false);
-    if(bubble.charge&&advanced>.001)for(const e of enemies)if(e.hp>0&&!bubble.hit.has(e)&&between(e,from,p)<.9){bubble.hit.add(e);e.hp-=21.45;}
+    if(bubble.charge){
+      const front={x:p.x+bubble.d.x*.91,y:p.y+bubble.d.y*.91};
+      for(const e of enemies)if(e.hp>0&&!bubble.hit.has(e)&&between(e,from,front)<1.07&&inArc(from,e,bubble.d,amount+1.44,-.08)){
+        bubble.hit.add(e);stunAndPush(e,bubble.d);
+      }
+    }
     bubble.left-=amount;if(bubble.left<.001||advanced<amount-.001)bubble=null;
   }else{
     const desiredX=move.x*WALK_SPEED,desiredY=move.y*WALK_SPEED;
@@ -796,7 +857,8 @@ function step(dt){
       dx=p.vx*dt*inv;dy=p.vy*dt*inv;
     }
     const attempted=Math.hypot(dx,dy);
-    const advanced=attempted>.00025?travel(p,dx,dy):0;
+    const locked=p.action&&p.action.slot===3&&t-p.action.start<ATTACK_CONTACT[3];
+    const advanced=!locked&&attempted>.00025?travel(p,dx,dy):0;
     if(wander&&advanced<.0005&&attempted>.002){
       const final=wander.final;
       const alternate=!wander.replanned&&walkable(final.x,final.y)?makeRoute(p,final):null;
@@ -811,11 +873,19 @@ function step(dt){
     }
   }
   for(const s of shots){
-    const start={x:s.x,y:s.y}, d=s.back?direction(p.x-s.x,p.y-s.y):s.d;
-    const amount=Math.min(15*dt,s.back?dist(s,p):s.left);s.x+=d.x*amount;s.y+=d.y*amount;
-    for(const e of enemies)if(e.hp>0&&!s.hit.has(e)&&between(e,start,s)<.66){s.hit.add(e);e.hp-=14;}
-    if(s.back)s.done=dist(s,p)<.01;
-    else {s.left-=amount;if(s.left<.001){s.back=true;s.hit.clear();}}
+    const start={x:s.x,y:s.y};
+    if(s.back){
+      const d=direction(p.x-s.x,p.y-s.y),amount=Math.min(18*dt,dist(s,p));
+      s.x+=d.x*amount;s.y+=d.y*amount; s.done=dist(s,p)<.035||t-s.started>1.6;
+    }else{
+      s.progress=Math.min(1,s.progress+dt/.49);
+      const f=s.progress,bend=.92*Math.sin(Math.PI*f);
+      s.x=s.origin.x+s.d.x*7*f-s.d.y*bend;
+      s.y=s.origin.y+s.d.y*7*f+s.d.x*bend;
+    }
+    s.dir=direction(s.x-start.x,s.y-start.y);
+    for(const e of enemies)if(e.hp>0&&!s.hit.has(e)&&between(e,start,s)<.78){s.hit.add(e);e.hp-=14;ring(e.x,e.y,.46,'#e0c67b');}
+    if(!s.back&&s.progress===1){s.back=true;s.hit.clear();}
   }
   const traveled=dist(p,from);
   stepAutoCombat(running||traveled>.006);
@@ -840,17 +910,23 @@ function step(dt){
   for(const e of enemies){
     if(e.hp<=0){
       if(!e.respawn){e.respawn=t+1.5;ring(e.x,e.y,1.1,'#ffdc78');addTrainingXp(TRAINING_XP);}
-      if(t>=e.respawn){e.hp=65;e.respawn=0;}
+      if(t>=e.respawn){e.hp=65;e.respawn=0;e.x=e.homeX;e.y=e.homeY;e.stunnedUntil=0;e.knockback=null;}
       continue;
     }
-    if(dist(e,p)>2.4||t<e.at)continue;
+    if(e.knockback){
+      const k=e.knockback,amount=Math.min(k.left,(5+k.left*2.1)*dt);
+      const nx=e.x+k.x*amount,ny=e.y+k.y*amount;
+      const advanced=Math.hypot(nx-e.homeX,ny-e.homeY)<3.25?travel(e,k.x*amount,k.y*amount,false,e):0;
+      k.left-=amount;if(advanced<amount*.70||k.left<.01)e.knockback=null;
+    }
+    if(dist(e,p)>2.4||t<e.at||t<e.stunnedUntil)continue;
     e.at=t+2;
     const magical=Boolean(e.magic); e.magic=!e.magic;
     ring(p.x,p.y,.75,magical?'#d896ff':'#fb7d62');
     const hit=magical?9:7;
     if(guard>t)e.hp-=hit;else if(!dodging)p.hp=Math.max(0,p.hp-hit);
   }
-  if(p.hp<=0){p.hp=120;p.x=-4.6;p.y=4.2;cameraX=cameraY=null;setCombatMode('off');}
+  if(p.hp<=0){p.hp=120;p.x=-4.6;p.y=4.2;p.action=p.queuedBasic=bubble=null;shots=[];cameraX=cameraY=null;setCombatMode('off');}
   const station=nearbyNpc();
   const south=artPoint(p).y>PLAZA_H;
   const message=station?.info||(enemies.some(e=>dist(e,p)<2.8)?'Treino • dois alvos para praticar habilidades':
@@ -859,6 +935,8 @@ function step(dt){
 }
 
 function project(x,y){return [ox+x*scaleX,oy+y*scaleY];}
+const combatFx=()=>window.dvGuardianFx;
+const headingAngle=d=>Math.atan2(d.y*scaleY,d.x*scaleX);
 function ellipse(x,y,rx,ry,color){
   g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();
 }
@@ -895,7 +973,7 @@ function draw(){
     g.globalAlpha=1;
   }
   for(const b of bursts){const [x,y]=project(b.x,b.y);g.globalAlpha=(b.end-t)/.26;g.strokeStyle=b.color;g.lineWidth=3;g.beginPath();g.ellipse(x,y,b.r*scaleX,b.r*scaleY,0,0,Math.PI*2);g.stroke();g.globalAlpha=1;}
-  if(guard>t){const [x,y]=project(p.x,p.y);ellipse(x,y,u*1.1,u*.7,'#84d9ff65');ellipse(x,y-u*.45,u*.67,u*.96,'#84d9ff38');}
+
   if(aim&&pointing(aim)){
     const d=aimVector(aim),range=aim.i===2?7:4.5;
     const [x,y]=project(p.x,p.y),[a,b]=project(p.x+d.x*range,p.y+d.y*range);
@@ -907,27 +985,34 @@ function draw(){
   for(const item of ordered){if(item.overlay)item.overlay();else drawActor(item);}
   drawMapArt(southWallFront,WORLD_LEFT,925,MAP_WIDTH,335);
   for(const sign of Object.values(signs))drawStationMarker(sign);
-  for(const shot of shots){const [x,y]=project(shot.x,shot.y);ellipse(x,y-u*.25,u*.29,u*.2,'#fff2a0');}
+  for(const shot of shots){
+    const [x,y]=project(shot.x,shot.y),phase=clamp((t-shot.started)/1.12,0,1);
+    combatFx()?.shield(g,{x,y,u:ADULT_HEIGHT*u*ACTOR_SCALE,angle:headingAngle(shot.dir),phase});
+  }
 }
 function drawActor(actor){
   const [x,y]=project(actor.x,actor.y),u=scale,height=ADULT_HEIGHT*u*ACTOR_SCALE;
   if(actor===p){
-    const elapsed=p.action?t-p.action.start:Infinity;
-    const slot=p.action?.slot;
-    const attacking=elapsed<.25&&slot<=4;
-    const impulse=attacking?Math.sin(Math.PI*elapsed/.25):0;
-    const lean=bubble ? (bubble.charge ? .18 : .12) : 0;
-    const pose=heroByFacing[p.facing];
-    const frame=pose.walk[Math.floor(p.stride)];
+    const action=p.action,age=action?t-action.start:Infinity;
+    const busy=action&&age<action.duration&&action.slot<=4;
+    const pose=heroByFacing[p.facing],frame=pose.walk[Math.floor(p.stride)];
     const image=p.walking&&frame.naturalWidth?frame:pose.idle.naturalWidth?pose.idle:actors.hero;
-    const side=p.facing==='left'?-1:1;
-    // The lobby always renders the full armor; only the inventory portrait uses equipped slots.
-    const sway=side*(lean+(slot===1 ? .135 : .068)*impulse);
+    const lean=bubble&&!bubble.charge?(p.facing==='left'?-1:1)*.12:0;
+    // Equipment never changes the lobby model. Animated combat poses are
+    // independent of the regular, untouched eight-direction run.
+    const combat=busy?{...action,age,shieldAway:shots.length>0}:
+      shots.length?{slot:-1,age:0,duration:1,side:1,shieldAway:true}:null;
     contactShadow(x,y,height,p.walking);
-    g.save();g.translate(x,y+height*.002);g.rotate(sway);
-    const shown=gearVisual()?.drawWorld(g,0,0,height,{facing:p.facing,walking:p.walking,stride:p.stride,animateIdle:!gentleMotion(),direction:p.renderDirection,turnKey:p,time:last,motion:p.motion,stridePhase:p.runCycle,walkSheet:!attacking&&!bubble,stepSpan:CYCLE_DISTANCE/(ADULT_HEIGHT*ACTOR_SCALE)*(1158-26)/1222});
+    g.save();g.translate(x,y+height*.002);g.rotate(lean);
+    const shown=gearVisual()?.drawWorld(g,0,0,height,{facing:p.facing,walking:p.walking,stride:p.stride,animateIdle:!gentleMotion(),direction:busy?direction(action.d.x,action.d.y*.64):p.renderDirection,turnKey:p,time:last,motion:p.motion,stridePhase:p.runCycle,walkSheet:!busy&&!bubble,combat,stepSpan:CYCLE_DISTANCE/(ADULT_HEIGHT*ACTOR_SCALE)*(1158-26)/1222});
     g.restore();
-    if(!shown)drawSprite(image,x,y,height,false,sway,p.walking,heroRig[image.src.split('/').pop()],null,p.facing);
+    if(!shown)drawSprite(image,x,y,height,false,lean,p.walking,heroRig[image.src.split('/').pop()],null,p.facing);
+    const fx=combatFx();
+    if(busy&&(action.slot===0||action.slot===1))
+      fx?.slash(g,{x,y,u:height,angle:headingAngle(action.d),age,duration:action.duration,side:action.side,fire:action.slot===1});
+    if(busy&&action.slot===3)
+      fx?.dash(g,{x,y,u:height,angle:headingAngle(action.d),phase:clamp(age/action.duration,0,1)});
+    if(guard>t)fx?.buff(g,{x,y,u:height,age:GUARD_SECONDS-(guard-t),remaining:guard-t});
     return;
   }
   if(actor.kind==='gate'){
@@ -958,6 +1043,7 @@ function drawActor(actor){
     ellipse(x,y-dummy*.53,dummy*.13,dummy*.13,'#a34429');
     ellipse(x,y-dummy*.85,dummy*.15,dummy*.14,'#ecc47a');
   }
+  if(t<actor.stunnedUntil)combatFx()?.stun(g,{x,y,u:dummy,age:STUN_SECONDS-(actor.stunnedUntil-t)});
   if(actor.hp<65){
     const width=dummy*.65,start=x-width/2,top=y-dummy-9;
     g.fillStyle='#281e20';g.fillRect(start,top,width,4);
