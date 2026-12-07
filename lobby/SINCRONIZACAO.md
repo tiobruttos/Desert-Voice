@@ -55,3 +55,11 @@ desenvolvimento; só não são escolhidas pelo personagem no lobby.
 Para conferir o repouso nos oito rumos, execute
 `python -m http.server 8000 --directory lobby` e abra
 `http://localhost:8000/tests/repouso-guardiao.html`.
+
+## v47: combo e quatro habilidades do Guardião
+
+Revisão da hospedagem: `22ab4677d7ab586c4c12a67b414fb4b0752d5b97`. Espaço alterna os dois
+cortes descendentes em oito. 1 aplica fogo em área frontal; 2 lança o
+escudo, que volta à mão; 3 investe, empurra e atordoa por até três segundos;
+4 ativa uma esfera temporária de proteção. Corrida e retrato não mudaram.
+Execute `node lobby/tests/combate-guardiao.cjs` para testar a lógica.
