@@ -75,7 +75,6 @@ let cameraX=null,cameraY=null,cameraScale=null,wander=null;
 const settings=()=>typeof window==='undefined'?null:window.dvSettings;
 const economy=()=>typeof window==='undefined'?null:window.dvEconomy;
 const gearVisual=()=>typeof window==='undefined'?null:window.dvGearArt;
-const gearEquipped=id=>typeof window==='undefined'?true:(window.dvLoadout?.isEquipped(id)??true);
 const settingsOpen=()=>Boolean(settings()?.isOpen||economy()?.isOpen);
 const lowerLobby=new Image();lowerLobby.src='lobby-south-perimeter-v24.webp';
 const sideLobby=['west','east'].map(side=>{const img=new Image();img.src='lobby-'+side+'-perimeter-v24.webp';return img;});
@@ -922,11 +921,11 @@ function drawActor(actor){
     const frame=pose.walk[Math.floor(p.stride)];
     const image=p.walking&&frame.naturalWidth?frame:pose.idle.naturalWidth?pose.idle:actors.hero;
     const side=p.facing==='left'?-1:1;
-    // Walking uses the supplied atlas; idle and combat keep the articulated rig.
+    // The lobby always renders the full armor; only the inventory portrait uses equipped slots.
     const sway=side*(lean+(slot===1 ? .135 : .068)*impulse);
     contactShadow(x,y,height,p.walking);
     g.save();g.translate(x,y+height*.002);g.rotate(sway);
-    const shown=gearVisual()?.drawWorld(g,0,0,height,{facing:p.facing,walking:p.walking,stride:p.stride,equipped:gearEquipped,direction:p.renderDirection,turnKey:p,time:last,motion:p.motion,stridePhase:p.runCycle,walkSheet:!attacking&&!bubble,stepSpan:CYCLE_DISTANCE/(ADULT_HEIGHT*ACTOR_SCALE)*(1158-26)/1222});
+    const shown=gearVisual()?.drawWorld(g,0,0,height,{facing:p.facing,walking:p.walking,stride:p.stride,animateIdle:!gentleMotion(),direction:p.renderDirection,turnKey:p,time:last,motion:p.motion,stridePhase:p.runCycle,walkSheet:!attacking&&!bubble,stepSpan:CYCLE_DISTANCE/(ADULT_HEIGHT*ACTOR_SCALE)*(1158-26)/1222});
     g.restore();
     if(!shown)drawSprite(image,x,y,height,false,sway,p.walking,heroRig[image.src.split('/').pop()],null,p.facing);
     return;
@@ -1074,7 +1073,7 @@ function drawSprite(image,x,y,height,flip,sway,walking,rig=null,limbPhase=null,h
   contactShadow(x,y,height,walking);
   g.save();g.translate(x,y+height*.002);g.rotate(sway);g.scale(flip?-1:1,1);
   if(limbPhase===null){
-    const used=heroFacing&&gearVisual()?.draw(g,image,left,top,width,ih*factor,{facing:heroFacing,equipped:gearEquipped});
+    const used=heroFacing&&gearVisual()?.draw(g,image,left,top,width,ih*factor,{facing:heroFacing});
     if(!used)g.drawImage(image,left,top,width,ih*factor);
   }
   else{
