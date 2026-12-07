@@ -41,3 +41,17 @@ com espada e escudo em quadros largos no rodapé.
 Para ver e exportar o ZIP com os 14 atlas em PNG transparente, execute
 `python -m http.server 8000 --directory lobby` e abra
 `http://localhost:8000/tests/sprites-guardiao.html`.
+
+## v46: armadura fixa no lobby e animação de repouso
+
+Revisão da hospedagem: `047a116fdcbfec70798243876e027f532fb69ea2`. O lobby desenha sempre o
+Guardião de armadura completa, inclusive com a bolsa aberta. Equipar e
+retirar itens continua atualizando o retrato do próprio inventário.
+A corrida com armadura conserva os mesmos sprites, passada e controles.
+O repouso inclui vento na capa e um gesto periódico com a espada.
+As folhas de sprites parciais da v45 continuam disponíveis para
+desenvolvimento; só não são escolhidas pelo personagem no lobby.
+
+Para conferir o repouso nos oito rumos, execute
+`python -m http.server 8000 --directory lobby` e abra
+`http://localhost:8000/tests/repouso-guardiao.html`.

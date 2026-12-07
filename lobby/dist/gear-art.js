@@ -897,7 +897,7 @@
   const armorIdleAnchorX=[99,97,95,105,92,86,93,100];
   const groundedRun={"cloth":[[198,198,195,192,199,196,192,188],[201,200,197,195,199,196,193,191],[196,195,195,195,195,191,191,191],[200,190,193,196,199,194,197,200],[197,186,190,194,197,190,194,197],[200,190,193,196,199,194,197,200],[196,195,195,195,195,191,191,191],[201,200,197,195,199,196,193,191]],"armor":[[199,199,196,192,198,195,191,188],[201,200,197,195,199,196,201,191],[196,195,195,195,195,191,191,191],[200,190,193,196,199,194,197,200],[200,187,191,194,198,193,197,200],[200,189,192,194,198,193,196,199],[195,194,193,193,195,190,189,190],[200,199,196,193,199,195,192,190]]};
   const groundedClothIdle=[199,199,199,200,199,199,198,199];
-  function paintMovementAtlas(g,x,y,w,h,index,kind,mode,phase,idleAge,mask=0){
+  function paintMovementAtlas(g,x,y,w,h,index,kind,mode,phase,idleAge,mask=0,animateIdle=false){
     const running=mode==='run',armor=kind==='armor';
     const row=armor?armorRows[index]:(index+7)%8;
     const image=running?movementAtlas[kind].run:(armor?movementAtlas.armor.idle:clothAtlas.idle);
@@ -919,6 +919,8 @@
       window.dvWorldLoadout.draw(g,image,row,frame,running,mask,row,drawX,drawY,192*size,208*sizeY);
     }else if(armor&&running&&window.dvWorldLoadout){
       window.dvWorldLoadout.drawArmorRun(g,image,row,(index+7)%8,frame,drawX,drawY,192*size,208*sizeY);
+    }else if(armor&&!running&&animateIdle&&window.dvGuardianIdle){
+      window.dvGuardianIdle.paint(g,image,row,drawX,drawY,192*size,208*sizeY,idleAge);
     }else g.drawImage(image,frame*192,row*208,192,208,drawX,drawY,192*size,208*sizeY);
   }
   function paintClothFallback(g,x,y,w,h,index,mode,phase,mask=0){
@@ -1073,7 +1075,7 @@
       state.angle=(nudge(state.angle,state.angle+amount,dt,66)+TAU)%TAU;
       state.run=nudge(state.run,goal,dt,goal>state.run?67:96);
       state.guard=nudge(state.guard,walk?1:0,dt,walk?84:180);
-      state.idleAge=walk?0:state.idleAge+dt;
+      state.idleAge=walk||!opts.animateIdle||opts.walkSheet===false?0:state.idleAge+dt;
       guard=state.guard;idleAge=state.idleAge;
       state.capeLag=nudge(state.capeLag,Math.sin(amount),dt,128);
       state.clothX=nudge(state.clothX,clothX,dt,137);
@@ -1111,7 +1113,7 @@
       const canDraw=walk?movementReady(movementAtlas.armor.run):atlasReady(movementAtlas.armor.idle);
       if(canDraw){
         if(state)state.atlasMoving=walk;
-        paintMovementAtlas(g,x,y,w,h,octant,'armor',mode,phase,idleAge,mask);
+        paintMovementAtlas(g,x,y,w,h,octant,'armor',mode,phase,idleAge,mask,opts.animateIdle);
         return;
       }
     }
@@ -1146,12 +1148,12 @@
     ids,
     singleSpriteReady:()=>sourceReady()&&atlasReady(clothAtlas.idle)&&movementReady(movementAtlas.cloth.run)&&Boolean(window.dvWorldLoadout?.assetsReady()),
     // World pose: anchor at the same crown-to-sole height as old character.
-    drawWorld(g,x,y,height,{equipped,facing='right',walking:walk=false,direction,turnKey,time,motion,velocity,stridePhase,stepSpan,walkSheet=true}={}){
+    drawWorld(g,x,y,height,{equipped,facing='right',walking:walk=false,direction,turnKey,time,motion,velocity,stridePhase,stepSpan,walkSheet=true,animateIdle=false}={}){
       if(!sourceReady()||!g||!height)return false;
       try{
         const mask=maskOf(equipped),r=height/(SOLE-CROWN),w=W*r,h=H*r;
         const left=x-659*r,top=y-SOLE*r;
-        directional(g,left,top,w,h,mask,walk,direction||{x:facing==='left'?-1:1,y:1},turnKey,{time,motion,velocity,stridePhase,stepSpan,walkSheet});
+        directional(g,left,top,w,h,mask,walk,direction||{x:facing==='left'?-1:1,y:1},turnKey,{time,motion,velocity,stridePhase,stepSpan,walkSheet,animateIdle});
         return true;
       }catch{return false;}
     },

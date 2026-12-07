@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><title>Repouso do Guardião</title>
+<base href="../dist/">
+<style>body{background:#393127;color:#f3e5ca;font:16px system-ui;padding:12px}section{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}figure{margin:0;border:1px solid #8a6c46;text-align:center}canvas{display:block;margin:auto;max-width:100%;height:auto}</style>
+<h1>Guardião de armadura completa · repouso</h1><p id="result" role="status">Carregando</p>
+<label>Poses animadas <input id="animate" type=checkbox checked></label>
+<label>Amostra de espada levantada <input id="peak" type=checkbox></label><section></section>
+<script src="guardian-idle-v46.js"></script>
+<script>
+const im=new Image(),directions=['Sul','Sudeste','Leste','Nordeste','Norte','Noroeste','Oeste','Sudoeste'];
+const holders=directions.map((label)=>{
+ const f=document.createElement('figure'),c=document.createElement('canvas'),p=document.createElement('figcaption');c.width=268;c.height=264;p.textContent=label;f.append(c,p);document.querySelector('section').append(f);return c.getContext('2d',{willReadFrequently:true});
+});
+const studio=(g,row,age)=>{g.clearRect(0,0,268,264);dvGuardianIdle.paint(g,im,row,38,25,192,208,age);};
+im.addEventListener('load',()=>{
+  let winds=0,swords=0,anchors=0;
+  const snapshot=(g)=>g.getImageData(0,0,268,264).data;
+  const diff=(a,b,y0,y1)=>{let n=0;for(let i=y0*268*4;i<y1*268*4;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])+Math.abs(a[i+3]-b[i+3])>25)n++;return n;};
+  holders.forEach((g,row)=>{
+    studio(g,row,0);const a=snapshot(g);
+    studio(g,row,825);const b=snapshot(g);
+    studio(g,row,5710);const c=snapshot(g);
+    studio(g,row,5710-3300);const d=snapshot(g);
+    if(diff(a,b,60,220)>40)winds++;
+    if(diff(c,d,120,240)>40)swords++;
+    if(diff(a,b,222,250)<20)anchors++;
+  });
+  document.querySelector('#result').textContent='Capa: '+winds+'/8 rumos · espada visível: '+swords+'/7 rumos · pés estáveis: '+anchors+'/8';
+  const tick=t=>{const age=document.querySelector('#peak').checked?5710:document.querySelector('#animate').checked?t%19600:0;holders.forEach((g,row)=>studio(g,row,age));requestAnimationFrame(tick)};requestAnimationFrame(tick);
+});
+im.src='gear/guardian-armor-idle-v40.png';
+</script>
+
